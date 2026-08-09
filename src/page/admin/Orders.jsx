@@ -68,9 +68,12 @@ export default function Orders() {
   };
 
   return (
-    <div className="p-6">
-      <h1 className="text-3xl font-bold mb-6">Orders</h1>
-      <div className="space-y-4">
+    <div className="p-6 max-w-5xl mx-auto">
+      <div className="mb-6">
+        <h1 className="text-3xl font-black text-slate-900 dark:text-white">Orders</h1>
+        <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">Manage all rental orders</p>
+      </div>
+      <div className="space-y-3">
         {orders.map((o) => (
           <OrderRow
             key={o._id}

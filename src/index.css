@@ -1,5 +1,32 @@
 @import "tailwindcss";
 
+/* =============================================
+   TAILWIND V4 DARK MODE (class-based)
+   Adds dark: variant when <html> has .dark class
+   ============================================= */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* =============================================
+   GLOBAL UTILITIES
+   ============================================= */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Smooth theme transitions */
+*,
+*::before,
+*::after {
+  transition-property: background-color, border-color, color, box-shadow;
+  transition-duration: 0.25s;
+  transition-timing-function: ease;
+}
+
+/* Override transition for animation-heavy elements */
+.no-theme-transition {
+  transition: none !important;
+}
+
 @layer utilities {
   .glass {
     background: rgba(255, 255, 255, 0.1);
@@ -18,13 +45,8 @@
   }
 
   @keyframes float {
-    0%,
-    100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(-20px);
-    }
+    0%, 100% { transform: translateY(0); }
+    50%       { transform: translateY(-20px); }
   }
 
   .reveal-on-scroll {
@@ -37,8 +59,4 @@
     opacity: 1;
     transform: translateY(0);
   }
-}
-
-html {
-  scroll-behavior: smooth;
 }
