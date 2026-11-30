@@ -30,7 +30,15 @@ import {
 import Navbar from "../components/Navbar";
 import { toast } from "react-toastify";
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || "") + "/api";
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "https://rent-backend-pw7s.onrender.com") + "/api";
+
+const resolveImageUrl = (image) => {
+  if (!image) return "";
+  if (image.startsWith("http://localhost:5000")) {
+    return image.replace("http://localhost:5000", "https://rent-backend-pw7s.onrender.com");
+  }
+  return image;
+};
 
 export default function HomePage() {
   const navigate = useNavigate();
@@ -478,7 +486,7 @@ export default function HomePage() {
                   <div className="h-60 relative overflow-hidden bg-slate-100 dark:bg-slate-800/60 flex items-center justify-center">
                     {bike.image ? (
                       <img
-                        src={bike.image}
+                        src={resolveImageUrl(bike.image)}
                         alt={bike.name}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
