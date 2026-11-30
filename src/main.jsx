@@ -7,7 +7,7 @@ import App from './App.jsx'
 import axios from 'axios'
 import { ThemeProvider } from './context/ThemeContext.jsx'
 
-axios.defaults.baseURL = import.meta.env.VITE_API_BASE_URL || "";
+axios.defaults.baseURL = import.meta.env.VITE_API_BASE_URL || "https://rent-backend-pw7s.onrender.com";
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
