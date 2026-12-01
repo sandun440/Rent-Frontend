@@ -3,11 +3,13 @@ import { useState } from 'react';
 const VEHICLE_CATEGORIES = [
   { value: 'bicycle', label: '🚲 Bicycle' },
   { value: 'threewheeler', label: '🛺 Three Wheeler' },
+  { value: 'scooter', label: '🛵 Scooter' },
 ];
 
 const TYPE_OPTIONS = {
   bicycle: ['Mountain', 'Road', 'Hybrid', 'Other'],
   threewheeler: ['Standard', 'Tourist', 'AC'],
+  scooter: ['Electric', 'Petrol', 'Other'],
 };
 
 const PRESETS = {
@@ -20,6 +22,7 @@ const PRESETS = {
     { name: 'Standard', url: '/images/threewheeler_standard.png' },
     { name: 'Tourist', url: '/images/threewheeler_tourist.png' },
   ],
+  scooter: [],
 };
 
 const inputStyle = "w-full p-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all";
@@ -99,7 +102,7 @@ export default function BicycleForm({ bicycle, onSubmit, onCancel }) {
           name="bicyclenumber"
           value={form.bicyclenumber}
           onChange={handleChange}
-          placeholder={form.vehicleCategory === 'threewheeler' ? 'e.g. TW-001' : 'e.g. BK-001'}
+          placeholder={form.vehicleCategory === 'threewheeler' ? 'e.g. TW-001' : form.vehicleCategory === 'scooter' ? 'e.g. SC-001' : 'e.g. BK-001'}
           className={inputStyle}
           required
           disabled={!!bicycle}
@@ -114,7 +117,7 @@ export default function BicycleForm({ bicycle, onSubmit, onCancel }) {
           name="name"
           value={form.name}
           onChange={handleChange}
-          placeholder={form.vehicleCategory === 'threewheeler' ? 'Tuk-Tuk Safari Spec' : 'Mountain Explorer X'}
+          placeholder={form.vehicleCategory === 'threewheeler' ? 'Tuk-Tuk Safari Spec' : form.vehicleCategory === 'scooter' ? 'Udawalawe Scooter' : 'Mountain Explorer X'}
           className={inputStyle}
           required
         />
