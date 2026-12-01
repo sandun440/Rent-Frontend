@@ -46,6 +46,7 @@ const resolveImageUrl = (image) => {
 export default function HomePage() {
   const navigate = useNavigate();
   const [bicycles, setBicycles] = useState([]);
+  const [bookedVehicleNumbers, setBookedVehicleNumbers] = useState(new Set());
   const [vehicleTab, setVehicleTab] = useState("bicycle");     // 'bicycle' | 'threewheeler' | 'scooter'
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedBicycle, setSelectedBicycle] = useState(null);
@@ -96,7 +97,32 @@ export default function HomePage() {
       const res = await fetch(`${API_BASE}/bicycles`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      setBicycles(Array.isArray(data) ? data : []);
+      const vehicles = Array.isArray(data) ? data : [];
+      setBicycles(vehicles);
+
+      const availabilityResults = await Promise.all(
+        vehicles.map(async (bike) => {
+          try {
+            const availabilityRes = await fetch(API_BASE + "/bicycles/" + bike.bicyclenumber + "/availability");
+            if (!availabilityRes.ok) return { bicyclenumber: bike.bicyclenumber, booked: false };
+            const slots = await availabilityRes.json();
+            return {
+              bicyclenumber: bike.bicyclenumber,
+              booked: Array.isArray(slots) && slots.length > 0,
+            };
+          } catch {
+            return { bicyclenumber: bike.bicyclenumber, booked: false };
+          }
+        })
+      );
+
+      setBookedVehicleNumbers(
+        new Set(
+          availabilityResults
+            .filter((item) => item.booked)
+            .map((item) => item.bicyclenumber)
+        )
+      );
     } catch (error) {
       console.error("Error fetching bicycles:", error);
       setBicycles([]);
@@ -252,6 +278,11 @@ export default function HomePage() {
           phone: bookingForm.phone,
         });
         setShowBooking(false);
+        setBookedVehicleNumbers((current) => {
+          const next = new Set(current);
+          next.add(selectedBicycle.bicyclenumber);
+          return next;
+        });
         fetchBicycles();
       } else {
         toast.error(result.error || "Booking failed.");
@@ -569,8 +600,12 @@ export default function HomePage() {
                     </div>
 
                     <div className="absolute bottom-4 left-4">
-                      <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 border border-emerald-500/40 text-emerald-700 dark:text-emerald-400">
-                        Ready for Rental
+                      <span
+                        className={`px-3 py-1 rounded-full text-[11px] font-bold ${bookedVehicleNumbers.has(bike.bicyclenumber)
+                          ? "bg-amber-500/20 border border-amber-500/40 text-amber-700 dark:text-amber-400"
+                          : "bg-emerald-500/20 border border-emerald-500/40 text-emerald-700 dark:text-emerald-400"}`}
+                      >
+                        {bookedVehicleNumbers.has(bike.bicyclenumber) ? "Booked" : "Ready for Rental"}
                       </span>
                     </div>
                   </div>
