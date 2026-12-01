@@ -344,6 +344,12 @@ export default function HomePage() {
     scooter: ["All", "Electric", "Petrol", "Other"],
   };
 
+  const getVehicleStatus = (bike) => {
+    if (!bike.isAvailable) return "Unavailable";
+    if (bike.isBooked || bookedVehicleNumbers.has(bike.bicyclenumber)) return "Booked";
+    return "Ready for Rental";
+  };
+
   const filteredBicycles = bicycles
     .filter((b) => (b.vehicleCategory || "bicycle") === vehicleTab)
     .filter((b) => selectedCategory === "All" || b.type?.toLowerCase() === selectedCategory.toLowerCase());
@@ -611,11 +617,15 @@ export default function HomePage() {
 
                     <div className="absolute bottom-4 left-4">
                       <span
-                        className={`px-3 py-1 rounded-full text-[11px] font-bold ${bookedVehicleNumbers.has(bike.bicyclenumber)
-                          ? "bg-amber-500/20 border border-amber-500/40 text-amber-700 dark:text-amber-400"
-                          : "bg-emerald-500/20 border border-emerald-500/40 text-emerald-700 dark:text-emerald-400"}`}
+                        className={`px-3 py-1 rounded-full text-[11px] font-bold ${
+                          getVehicleStatus(bike) === "Unavailable"
+                            ? "bg-red-500/20 border border-red-500/40 text-red-700 dark:text-red-400"
+                            : getVehicleStatus(bike) === "Booked"
+                            ? "bg-amber-500/20 border border-amber-500/40 text-amber-700 dark:text-amber-400"
+                            : "bg-emerald-500/20 border border-emerald-500/40 text-emerald-700 dark:text-emerald-400"
+                        }`}
                       >
-                        {bookedVehicleNumbers.has(bike.bicyclenumber) ? "Booked" : "Ready for Rental"}
+                        {getVehicleStatus(bike)}
                       </span>
                     </div>
                   </div>
