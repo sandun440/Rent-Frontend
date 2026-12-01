@@ -4,7 +4,7 @@ import OrderRow from "../../components/OrderRow";
 import { toast } from "react-toastify";
 import { RefreshCw, Search } from "lucide-react";
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || "") + "/api";
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "https://rent-backend-pw7s.onrender.com") + "/api";
 
 export default function Orders() {
   const [orders, setOrders] = useState([]);
