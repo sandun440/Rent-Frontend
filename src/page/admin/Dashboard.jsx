@@ -45,7 +45,9 @@ export default function Dashboard() {
         const activeOrders = ordersData.filter((x) => x.status === "active");
         const completedOrders = ordersData.filter((x) => x.status === "completed");
 
-        const totalRevenue = ordersData.reduce((sum, ord) => sum + (ord.totalCost || 0), 0);
+        const totalRevenue = ordersData
+          .filter((ord) => ord.status !== "cancelled")
+          .reduce((sum, ord) => sum + (ord.totalCost || 0), 0);
 
         const sortedRecent = [...ordersData]
           .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
