@@ -258,6 +258,46 @@ export default function HomePage() {
     }
   };
 
+  const getUpcomingAvailability = () => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    return Array.from({ length: 14 }, (_, index) => {
+      const date = new Date(today);
+      date.setDate(today.getDate() + index);
+      const dayStart = new Date(date);
+      const dayEnd = new Date(date);
+      dayEnd.setHours(23, 59, 59, 999);
+
+      const booked = bookedSlots.some((slot) => {
+        const slotStart = new Date(slot.startTime);
+        const slotEnd = slot.endTime
+          ? new Date(slot.endTime)
+          : new Date(slotStart.getTime() + 24 * 60 * 60 * 1000);
+        return slotStart <= dayEnd && slotEnd >= dayStart;
+      });
+
+      return { date, booked };
+    });
+  };
+
+  const selectAvailabilityDay = (date) => {
+    const toLocalInput = (value) => {
+      const offset = value.getTimezoneOffset() * 60000;
+      return new Date(value.getTime() - offset).toISOString().slice(0, 16);
+    };
+    const start = new Date(date);
+    start.setHours(9, 0, 0, 0);
+    const end = new Date(date);
+    end.setHours(17, 0, 0, 0);
+
+    setBookingForm({
+      ...bookingForm,
+      startTime: toLocalInput(start),
+      endTime: toLocalInput(end),
+    });
+  };
+
   const TYPE_FILTERS = {
     bicycle: ["All", "Mountain", "Road", "Hybrid"],
     threewheeler: ["All", "Standard", "Tourist", "AC"],
@@ -891,6 +931,41 @@ export default function HomePage() {
                     onChange={(e) => setBookingForm({ ...bookingForm, endTime: e.target.value })}
                   />
                 </div>
+              </div>
+
+              {/* Upcoming availability */}
+              <div className="space-y-2 text-left">
+                <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  Available rental days
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {getUpcomingAvailability().map(({ date, booked }) => (
+                    <button
+                      key={date.toISOString()}
+                      type="button"
+                      disabled={booked}
+                      onClick={() => selectAvailabilityDay(date)}
+                      className={`rounded-xl border px-3 py-2 text-left text-xs transition-all ${
+                        booked
+                          ? "border-red-200 bg-red-50 text-red-400 dark:border-red-500/20 dark:bg-red-500/10"
+                          : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:border-emerald-500 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300"
+                      }`}
+                    >
+                      <span className="block font-black">
+                        {date.toLocaleDateString(undefined, { weekday: "short" })}
+                      </span>
+                      <span className="block">
+                        {date.toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                      </span>
+                      <span className="block mt-1 text-[10px] font-bold uppercase">
+                        {booked ? "Booked" : "Available"}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[10px] text-slate-400">
+                  Select an available day to prefill 9:00 AM–5:00 PM. You can adjust the times below.
+                </p>
               </div>
 
               {/* Overlap Error Warning */}
