@@ -6,6 +6,13 @@ import { Bike, Car } from "lucide-react";
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "") + "/api";
 
+const resolveImageUrl = (image) => {
+  if (!image) return "";
+  return image
+    .replace("http://rent-backend-pw7s.onrender.com", "https://rent-backend-pw7s.onrender.com")
+    .replace("http://localhost:5000", "https://rent-backend-pw7s.onrender.com");
+};
+
 export default function Bicycles() {
   const [list, setList] = useState([]);
   const [show, setShow] = useState(false);
@@ -195,7 +202,7 @@ export default function Bicycles() {
             <div className="h-44 relative bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-800 overflow-hidden flex items-center justify-center">
               {b.image ? (
                 <img
-                  src={b.image}
+                  src={resolveImageUrl(b.image)}
                   alt={b.name}
                   className="w-full h-full object-cover"
                 />
