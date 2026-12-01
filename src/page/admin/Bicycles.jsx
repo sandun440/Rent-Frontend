@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import BicycleForm from "../../components/BicycleForm";
 import { toast } from "react-toastify";
-import { Bike, Car } from "lucide-react";
+import { Bike, Car, Search, RefreshCw } from "lucide-react";
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "") + "/api";
 
@@ -18,6 +18,9 @@ export default function Bicycles() {
   const [show, setShow] = useState(false);
   const [edit, setEdit] = useState(null);
   const [activeTab, setActiveTab] = useState("bicycle");
+  const [search, setSearch] = useState("");
+  const [availabilityFilter, setAvailabilityFilter] = useState("all");
+  const [updatingAvailability, setUpdatingAvailability] = useState("");
 
   const load = async () => {
     try {
@@ -114,7 +117,31 @@ export default function Bicycles() {
     }
   };
 
-  const filteredList = list.filter((b) => (b.vehicleCategory || "bicycle") === activeTab);
+  const filteredList = list
+    .filter((b) => (b.vehicleCategory || "bicycle") === activeTab)
+    .filter((b) => !search.trim() || [b.name, b.bicyclenumber, b.type].some((value) => value?.toLowerCase().includes(search.trim().toLowerCase())))
+    .filter((b) => availabilityFilter === "all" || (availabilityFilter === "available" ? b.isAvailable : !b.isAvailable));
+
+  const toggleAvailability = async (vehicle) => {
+    setUpdatingAvailability(vehicle.bicyclenumber);
+    try {
+      const token = localStorage.getItem("token");
+      const res = await fetch(API_BASE + "/bicycles/" + vehicle.bicyclenumber, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ isAvailable: !vehicle.isAvailable }),
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      toast.success(vehicle.isAvailable ? "Vehicle marked unavailable" : "Vehicle marked available");
+      await load();
+    } catch (error) {
+      toast.error("Failed to update availability");
+    } finally {
+      setUpdatingAvailability("");
+    }
+  };
+
+
 
   return (
     <div className="p-6 max-w-7xl mx-auto">
@@ -174,6 +201,30 @@ export default function Bicycles() {
           <span className="ml-1 bg-cyan-100 text-cyan-600 text-xs font-bold px-2 py-0.5 rounded-full">
             {list.filter((b) => b.vehicleCategory === "scooter").length}
           </span>
+        </button>
+      </div>
+
+      <div className="flex flex-wrap gap-3 mb-6 items-center">
+        <div className="relative flex-1 min-w-[220px]">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search vehicle name, ID or type"
+            className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
+          />
+        </div>
+        <select
+          value={availabilityFilter}
+          onChange={(event) => setAvailabilityFilter(event.target.value)}
+          className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
+        >
+          <option value="all">All availability</option>
+          <option value="available">Bookable</option>
+          <option value="unavailable">Unavailable</option>
+        </select>
+        <button onClick={load} className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800" title="Refresh fleet">
+          <RefreshCw size={17} />
         </button>
       </div>
 
@@ -238,7 +289,7 @@ export default function Bicycles() {
                   <span className={`px-2 py-0.5 rounded text-xs font-bold ${
                     b.isAvailable ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
                   }`}>
-                    {b.isAvailable ? "Available" : "Rented"}
+                    {b.isAvailable ? (b.isBooked ? "Booked" : "Available") : "Unavailable"}
                   </span>
                 </div>
                 <p className="text-xs font-mono text-slate-400 dark:text-slate-500 mb-3">ID: #{b.bicyclenumber}</p>
@@ -268,6 +319,17 @@ export default function Bicycles() {
                   className="flex-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold px-3 py-1.5 rounded text-xs transition-colors"
                 >
                   Edit Details
+                </button>
+                <button
+                  onClick={() => toggleAvailability(b)}
+                  disabled={updatingAvailability === b.bicyclenumber}
+                  className={`flex-1 font-semibold px-3 py-1.5 rounded text-xs transition-colors ${
+                    b.isAvailable
+                      ? "bg-amber-50 hover:bg-amber-100 text-amber-700"
+                      : "bg-emerald-50 hover:bg-emerald-100 text-emerald-700"
+                  }`}
+                >
+                  {updatingAvailability === b.bicyclenumber ? "Saving..." : b.isAvailable ? "Mark Unavailable" : "Mark Available"}
                 </button>
                 <button
                   onClick={() => del(b.bicyclenumber)}
