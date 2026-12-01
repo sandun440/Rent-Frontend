@@ -205,6 +205,10 @@ export default function Bicycles() {
                   src={resolveImageUrl(b.image)}
                   alt={b.name}
                   className="w-full h-full object-cover"
+                  onError={(event) => {
+                    event.currentTarget.onerror = null;
+                    event.currentTarget.style.display = "none";
+                  }}
                 />
               ) : (
                 <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/10 to-purple-500/10 flex items-center justify-center">

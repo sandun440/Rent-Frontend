@@ -43,6 +43,12 @@ const resolveImageUrl = (image) => {
   return image;
 };
 
+const fallbackImageForCategory = (category) => {
+  const emoji = category === "scooter" ? "🛵" : category === "threewheeler" ? "🛺" : "🚲";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500"><rect width="800" height="500" fill="#17233b"/><text x="400" y="280" text-anchor="middle" font-size="150">${emoji}</text></svg>`;
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+};
+
 export default function HomePage() {
   const navigate = useNavigate();
   const [bicycles, setBicycles] = useState([]);
@@ -583,6 +589,10 @@ export default function HomePage() {
                         src={resolveImageUrl(bike.image)}
                         alt={bike.name}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        onError={(event) => {
+                          event.currentTarget.onerror = null;
+                          event.currentTarget.src = fallbackImageForCategory(bike.vehicleCategory);
+                        }}
                       />
                     ) : (
                       <div className="flex flex-col items-center justify-center text-slate-400 dark:text-slate-600">
