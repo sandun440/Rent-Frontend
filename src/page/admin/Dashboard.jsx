@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Users, Bike, ShoppingBag, Zap, DollarSign, ArrowUpRight, CheckCircle2, Clock, Car } from "lucide-react";
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || "") + "/api";
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "https://rent-backend-pw7s.onrender.com") + "/api";
 
 export default function Dashboard() {
   const [stats, setStats] = useState({
