@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { Users as UsersIcon, Shield, User } from "lucide-react";
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || "") + "/api";
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "https://rent-backend-pw7s.onrender.com") + "/api";
 
 export default function Users() {
   const [users, setUsers] = useState([]);
