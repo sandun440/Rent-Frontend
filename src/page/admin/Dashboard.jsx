@@ -10,6 +10,7 @@ export default function Dashboard() {
     users: 0,
     bicycles: 0,
     threewheelers: 0,
+    scooters: 0,
     orders: 0,
     active: 0,
     completed: 0,
@@ -39,6 +40,7 @@ export default function Dashboard() {
 
         const bicyclesCount = bicyclesData.filter((b) => (b.vehicleCategory || "bicycle") === "bicycle").length;
         const threeWheelersCount = bicyclesData.filter((b) => b.vehicleCategory === "threewheeler").length;
+        const scootersCount = bicyclesData.filter((b) => b.vehicleCategory === "scooter").length;
 
         const activeOrders = ordersData.filter((x) => x.status === "active");
         const completedOrders = ordersData.filter((x) => x.status === "completed");
@@ -53,6 +55,7 @@ export default function Dashboard() {
           users: usersData.length,
           bicycles: bicyclesCount,
           threewheelers: threeWheelersCount,
+          scooters: scootersCount,
           orders: ordersData.length,
           active: activeOrders.length,
           completed: completedOrders.length,
@@ -69,7 +72,7 @@ export default function Dashboard() {
     fetchDashboardData();
   }, []);
 
-  const totalVehicles = stats.bicycles + stats.threewheelers;
+  const totalVehicles = stats.bicycles + stats.threewheelers + stats.scooters;
   const utilizationRate = totalVehicles > 0 ? Math.round((stats.active / totalVehicles) * 100) : 0;
 
   return (
@@ -144,6 +147,7 @@ export default function Dashboard() {
           <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold mt-4 flex items-center gap-3">
             <span>🚲 {stats.bicycles} Bikes</span>
             <span>🛺 {stats.threewheelers} Tuk-Tuks</span>
+            <span>🛵 {stats.scooters} Scooters</span>
           </div>
         </div>
 
