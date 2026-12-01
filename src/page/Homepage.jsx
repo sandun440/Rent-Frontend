@@ -43,7 +43,7 @@ const resolveImageUrl = (image) => {
 export default function HomePage() {
   const navigate = useNavigate();
   const [bicycles, setBicycles] = useState([]);
-  const [vehicleTab, setVehicleTab] = useState("bicycle");     // 'bicycle' | 'threewheeler'
+  const [vehicleTab, setVehicleTab] = useState("bicycle");     // 'bicycle' | 'threewheeler' | 'scooter'
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedBicycle, setSelectedBicycle] = useState(null);
   const [showBooking, setShowBooking] = useState(false);
@@ -301,6 +301,7 @@ export default function HomePage() {
   const TYPE_FILTERS = {
     bicycle: ["All", "Mountain", "Road", "Hybrid"],
     threewheeler: ["All", "Standard", "Tourist", "AC"],
+    scooter: ["All", "Electric", "Petrol", "Other"],
   };
 
   const filteredBicycles = bicycles
@@ -470,6 +471,8 @@ export default function HomePage() {
               <p className="text-slate-600 dark:text-slate-400 text-base sm:text-lg max-w-xl mt-2">
                 {vehicleTab === "bicycle"
                   ? "All bicycles are fully inspected, tuned, and equipped with helmets, water bottle holders & safety locks."
+                  : vehicleTab === "scooter"
+                  ? "All scooters are serviced, safety-checked, and ready for convenient Udawalawe rides."
                   : "All three-wheelers are well-maintained, licensed, and equipped for comfortable village & park trips."}
               </p>
             </div>
@@ -497,6 +500,16 @@ export default function HomePage() {
                 >
                   🛺 Three Wheelers
                 </button>
+                <button
+                  onClick={() => { setVehicleTab("scooter"); setSelectedCategory("All"); }}
+                  className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-black text-sm transition-all shadow-sm ${
+                    vehicleTab === "scooter"
+                      ? "bg-cyan-500 text-white shadow-cyan-500/20"
+                      : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800"
+                  }`}
+                >
+                  🛵 Scooters
+                </button>
               </div>
 
               {/* Sub-type Filter */}
@@ -509,6 +522,8 @@ export default function HomePage() {
                       selectedCategory === cat
                         ? vehicleTab === "threewheeler"
                           ? "bg-amber-500 text-white"
+                          : vehicleTab === "scooter"
+                          ? "bg-cyan-500 text-white"
                           : "bg-emerald-500 text-white"
                         : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800"
                     }`}
@@ -539,6 +554,8 @@ export default function HomePage() {
                       <div className="flex flex-col items-center justify-center text-slate-400 dark:text-slate-600">
                         {bike.vehicleCategory === "threewheeler"
                           ? <span className="text-7xl">🛺</span>
+                          : bike.vehicleCategory === "scooter"
+                          ? <span className="text-7xl">🛵</span>
                           : <Bike size={80} className="group-hover:text-emerald-500 transition-colors" />}
                       </div>
                     )}
@@ -562,7 +579,7 @@ export default function HomePage() {
                           {bike.name}
                         </h3>
                         <p className="text-slate-400 dark:text-slate-500 font-mono text-xs mt-1">
-                          {bike.vehicleCategory === "threewheeler" ? "3W" : "Bike"} ID: #{bike.bicyclenumber}
+                          {bike.vehicleCategory === "threewheeler" ? "3W" : bike.vehicleCategory === "scooter" ? "SC" : "Bike"} ID: #{bike.bicyclenumber}
                         </p>
                       </div>
                     </div>
@@ -591,11 +608,13 @@ export default function HomePage() {
                     className={`w-full py-4 rounded-2xl font-black text-base transition-all flex items-center justify-center gap-2 active:scale-95 min-h-[48px] shadow-lg text-white ${
                       bike.vehicleCategory === "threewheeler"
                         ? "bg-amber-500 hover:bg-amber-400 shadow-amber-500/20"
+                        : bike.vehicleCategory === "scooter"
+                        ? "bg-cyan-500 hover:bg-cyan-400 shadow-cyan-500/20"
                         : "bg-emerald-500 hover:bg-emerald-400 shadow-emerald-500/20"
                     }`}
                   >
                     <Calendar size={18} />
-                    {bike.vehicleCategory === "threewheeler" ? "Book This 3-Wheeler" : "Book This Bike"}
+                    {bike.vehicleCategory === "threewheeler" ? "Book This 3-Wheeler" : bike.vehicleCategory === "scooter" ? "Book This Scooter" : "Book This Bike"}
                   </button>
                 </div>
               </div>
@@ -819,7 +838,7 @@ export default function HomePage() {
             }`}>
               <div>
                 <span className="font-black text-xs uppercase tracking-widest opacity-90">
-                  {selectedBicycle.vehicleCategory === "threewheeler" ? "🛺 Reserve Three-Wheeler" : "🚲 Reserve Bicycle"} #{selectedBicycle.bicyclenumber}
+                  {selectedBicycle.vehicleCategory === "threewheeler" ? "🛺 Reserve Three-Wheeler" : selectedBicycle.vehicleCategory === "scooter" ? "🛵 Reserve Scooter" : "🚲 Reserve Bicycle"} #{selectedBicycle.bicyclenumber}
                 </span>
                 <h3 className="text-2xl font-black">
                   {selectedBicycle.name}
