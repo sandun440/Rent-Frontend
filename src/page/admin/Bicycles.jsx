@@ -4,7 +4,7 @@ import BicycleForm from "../../components/BicycleForm";
 import { toast } from "react-toastify";
 import { Bike, Car, Search, RefreshCw } from "lucide-react";
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || "") + "/api";
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "https://rent-backend-pw7s.onrender.com") + "/api";
 
 const resolveImageUrl = (image) => {
   if (!image) return "";
