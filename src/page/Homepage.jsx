@@ -37,6 +37,9 @@ const resolveImageUrl = (image) => {
   if (image.startsWith("http://localhost:5000")) {
     return image.replace("http://localhost:5000", "https://rent-backend-pw7s.onrender.com");
   }
+  if (image.startsWith("http://rent-backend-pw7s.onrender.com")) {
+    return image.replace("http://rent-backend-pw7s.onrender.com", "https://rent-backend-pw7s.onrender.com");
+  }
   return image;
 };
 
