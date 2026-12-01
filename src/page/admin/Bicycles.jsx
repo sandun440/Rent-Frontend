@@ -114,7 +114,7 @@ export default function Bicycles() {
       <div className="flex justify-between mb-6">
         <div>
           <h1 className="text-3xl font-bold">Fleet Management</h1>
-          <p className="text-slate-400 text-sm mt-1">Manage bicycles and three-wheelers</p>
+          <p className="text-slate-400 text-sm mt-1">Manage bicycles, scooters and three-wheelers</p>
         </div>
         <button
           onClick={() => {
@@ -155,6 +155,19 @@ export default function Bicycles() {
             {list.filter((b) => b.vehicleCategory === "threewheeler").length}
           </span>
         </button>
+        <button
+          onClick={() => setActiveTab("scooter")}
+          className={`flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-sm border-2 transition-all ${
+            activeTab === "scooter"
+              ? "border-cyan-500 bg-cyan-50 text-cyan-700"
+              : "border-slate-200 text-slate-500 hover:border-slate-300 bg-white"
+          }`}
+        >
+          🛵 Scooters
+          <span className="ml-1 bg-cyan-100 text-cyan-600 text-xs font-bold px-2 py-0.5 rounded-full">
+            {list.filter((b) => b.vehicleCategory === "scooter").length}
+          </span>
+        </button>
       </div>
 
       {show && (
@@ -190,6 +203,8 @@ export default function Bicycles() {
                 <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/10 to-purple-500/10 flex items-center justify-center">
                   {b.vehicleCategory === 'threewheeler'
                     ? <span className="text-5xl">🛺</span>
+                    : b.vehicleCategory === 'scooter'
+                    ? <span className="text-5xl">🛵</span>
                     : <Bike size={48} className="text-slate-400" />}
                 </div>
               )}
