@@ -200,6 +200,11 @@ export default function HomePage() {
 
   const handleBookingSubmit = async (e) => {
     e.preventDefault();
+    if (!bookingForm.phone.trim()) {
+      toast.error("Phone number is required to place an order.");
+      return;
+    }
+
     if (!bookingForm.startTime || !bookingForm.endTime) {
       toast.error("Please select both start and end time.");
       return;
@@ -821,6 +826,7 @@ export default function HomePage() {
                   <input
                     type="tel"
                     placeholder="+94 77 123 4567"
+                    required
                     className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-2xl py-3 px-4 font-semibold text-sm focus:ring-2 focus:ring-emerald-500/50"
                     value={bookingForm.phone}
                     onChange={(e) => setBookingForm({ ...bookingForm, phone: e.target.value })}
