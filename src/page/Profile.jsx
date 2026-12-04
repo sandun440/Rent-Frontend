@@ -141,7 +141,7 @@ const Profile = () => {
                   <Phone className="absolute left-4 top-1/2 -translate-y-1/2 text-emerald-500 w-4 h-4" />
                   <input
                     type="tel"
-                    placeholder="+94 77 123 4567"
+                    placeholder="+94 76 913 1967"
                     className={inputClass}
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}

@@ -412,7 +412,7 @@ export default function HomePage() {
             </a>
 
             <a
-              href="https://wa.me/94771234567?text=Hi!%20I%20want%20to%20inquire%20about%20renting%20a%20vehicle%20in%20Udawalawe."
+              href="https://wa.me/94769131967?text=Hi!%20I%20want%20to%20inquire%20about%20renting%20a%20vehicle%20in%20Udawalawe."
               target="_blank"
               rel="noopener noreferrer"
               className="w-full sm:w-auto bg-slate-900/90 hover:bg-slate-800 text-white px-8 py-5 rounded-2xl font-bold text-base transition-all border border-slate-700 flex items-center justify-center gap-3 backdrop-blur-md"
@@ -837,9 +837,12 @@ export default function HomePage() {
                     </div>
                     <div>
                       <p className="text-xs font-bold text-slate-400 uppercase">Hotline</p>
-                      <p className="text-slate-800 dark:text-slate-200 font-semibold text-sm">
-                        +94 77 123 4567 / +94 47 223 9999
-                      </p>
+                      <a
+                        href="tel:+94769131967"
+                        className="text-slate-800 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 font-semibold text-sm transition-colors"
+                      >
+                        +94 76 913 1967
+                      </a>
                     </div>
                   </div>
 
@@ -858,7 +861,7 @@ export default function HomePage() {
               </div>
 
               <a
-                href="https://wa.me/94771234567"
+                href="https://wa.me/94769131967?text=Hi!%20I%20want%20to%20inquire%20about%20renting%20a%20vehicle%20in%20Udawalawe."
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-full bg-emerald-500 hover:bg-emerald-400 text-white py-4 rounded-2xl font-black text-center text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 mt-6"
@@ -942,7 +945,7 @@ export default function HomePage() {
                   </label>
                   <input
                     type="tel"
-                    placeholder="+94 77 123 4567"
+                    placeholder="+94 76 913 1967"
                     required
                     className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-2xl py-3 px-4 font-semibold text-sm focus:ring-2 focus:ring-emerald-500/50"
                     value={bookingForm.phone}
@@ -1146,7 +1149,7 @@ export default function HomePage() {
               <p>At <strong>Udawalawe Bicycle & Three-Wheeler Rentals</strong>, we respect your personal privacy. Data collected (Name, Email, Phone, Booking Times) is strictly used for managing your rental reservation and emergency contact.</p>
               <p><strong>1. Data Protection:</strong> We do not share or sell customer data to third-party advertisers.</p>
               <p><strong>2. Security:</strong> Encrypted tokens and secure database protocols protect user credentials.</p>
-              <p><strong>3. Contact:</strong> For data removal requests, email support@udawalawerents.com or call +94 77 123 4567.</p>
+              <p><strong>3. Contact:</strong> For data removal requests, email support@rentserviceudawalawa.lk or call +94 76 913 1967.</p>
             </div>
             <button
               onClick={() => setShowPrivacyModal(false)}
@@ -1233,7 +1236,7 @@ export default function HomePage() {
             <h5 className="text-slate-900 dark:text-white font-bold text-xs uppercase tracking-widest mb-4">Udawalawe Office</h5>
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mb-3">
               Main Junction, Udawalawe, Sri Lanka.<br />
-              Hotline: +94 77 123 4567
+              Hotline: +94 76 913 1967
             </p>
           </div>
         </div>
