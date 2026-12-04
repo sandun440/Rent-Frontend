@@ -28,15 +28,15 @@ export default function Navbar() {
 
           {/* Logo */}
           <Link to="/" className="flex items-center space-x-3 group">
-            <div className="bg-emerald-500 p-2 rounded-2xl group-hover:scale-110 transition-transform shadow-lg shadow-emerald-500/20">
+            <div className="bg-gradient-to-br from-emerald-500 to-teal-600 p-2.5 rounded-2xl group-hover:scale-110 transition-transform shadow-lg shadow-emerald-500/25">
               <Bike className="text-white" size={22} />
             </div>
             <div>
-              <h1 className="text-xl font-black italic tracking-tighter uppercase leading-none text-slate-900 dark:text-white">
-                Rent <span className="text-emerald-500">Bicycle</span>
+              <h1 className="text-xl font-black tracking-tight uppercase leading-none text-slate-900 dark:text-white">
+                DAM <span className="text-emerald-500">TOURS</span>
               </h1>
-              <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-[0.2em]">
-                Udawalawa Safari
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-[0.16em] mt-0.5">
+                Bicycle & Vehicle Rentals
               </p>
             </div>
           </Link>
@@ -45,8 +45,9 @@ export default function Navbar() {
           <nav className="hidden md:flex items-center space-x-6">
             {[
               { href: "/", label: "Home" },
+              { href: "/#packages", label: "Packages" },
               { href: "/#fleet", label: "Fleet" },
-              { href: "/#experience", label: "Safari" },
+              { href: "/#experience", label: "Why Us" },
               { href: "/#reviews", label: "Reviews" },
               { href: "/#contact", label: "Contact" },
             ].map((link) => (
@@ -93,9 +94,9 @@ export default function Navbar() {
                 </Link>
                 <Link
                   to="/register"
-                  className="bg-emerald-500 hover:bg-emerald-400 text-white px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-emerald-500/20 font-black text-xs uppercase tracking-wider"
+                  className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-emerald-500/25 font-black text-xs uppercase tracking-wider"
                 >
-                  Join Safari
+                  Book / Join
                 </Link>
               </div>
             )}
@@ -150,8 +151,9 @@ export default function Navbar() {
           <nav className="md:hidden border-t border-slate-200 dark:border-slate-800 flex flex-col space-y-1 px-4 py-5 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl animate-in fade-in slide-in-from-top-4 duration-300">
             {[
               { href: "/", label: "Home" },
-              { href: "/#fleet", label: "The Fleet" },
-              { href: "/#experience", label: "Safari Vibe" },
+              { href: "/#packages", label: "Tour Packages" },
+              { href: "/#fleet", label: "Vehicle Fleet" },
+              { href: "/#experience", label: "Why DAM TOURS" },
               { href: "/#reviews", label: "Reviews" },
               { href: "/#contact", label: "Contact" },
             ].map((link) => (
@@ -203,9 +205,9 @@ export default function Navbar() {
                 <Link
                   to="/register"
                   onClick={() => setMobileOpen(false)}
-                  className="bg-emerald-500 text-white py-4 rounded-2xl text-center font-black uppercase text-xs tracking-wider shadow-lg shadow-emerald-500/20"
+                  className="bg-gradient-to-r from-emerald-500 to-teal-500 text-white py-4 rounded-2xl text-center font-black uppercase text-xs tracking-wider shadow-lg shadow-emerald-500/25"
                 >
-                  Join Safari & Book
+                  Join DAM TOURS & Book
                 </Link>
               </div>
             )}

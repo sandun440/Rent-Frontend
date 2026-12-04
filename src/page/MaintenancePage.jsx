@@ -26,7 +26,7 @@ export default function MaintenancePage() {
         </div>
 
         <footer className="text-gray-400 text-sm pt-10">
-          © {new Date().getFullYear()} Bicycle Safari Udawalawa. All rights reserved.
+          © {new Date().getFullYear()} DAM TOURS — Bicycle & Vehicle Rentals. All rights reserved.
         </footer>
       </div>
     </div>

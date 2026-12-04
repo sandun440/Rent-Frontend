@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Bike,
@@ -8,24 +8,29 @@ import {
   User,
   Mail,
   Phone,
-  ChevronRight,
   Star,
-  Shield,
   ArrowRight,
-  Info,
   CheckCircle2,
-  Camera,
   Compass,
   Zap,
   MessageSquare,
   AlertCircle,
   X,
-  ExternalLink,
-  Award,
-  Check,
   Navigation,
   FileText,
   ShieldCheck,
+  CreditCard,
+  Ticket,
+  Car,
+  Droplets,
+  Utensils,
+  Sparkles,
+  Users,
+  Instagram,
+  TreePine,
+  Wallet,
+  CupSoda,
+  CircleDot,
 } from "lucide-react";
 import Navbar from "../components/Navbar";
 import { toast } from "react-toastify";
@@ -49,11 +54,92 @@ const fallbackImageForCategory = (category) => {
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 };
 
+const TOUR_PACKAGES = [
+  {
+    id: "dam-ride",
+    badge: "01. DAM RIDE",
+    title: "Bicycle Rental",
+    subtitle: "4 Hours Scenic Dam Trail",
+    duration: "4 Hours",
+    timeSlots: ["5:00 AM – 9:00 AM", "3:00 PM – 7:00 PM"],
+    image: "/images/safari_vibe_AI.png",
+    accent: "emerald",
+    highlights: [
+      "Udawalawe Reservoir",
+      "Reservoir Bund",
+      "4 km Dam Road",
+      "Photo Opportunities",
+      "Enjoy Nature",
+    ],
+    pricingOptions: [{ label: "Per Bicycle", people: 1, price: 600 }],
+    flatPrice: 600,
+  },
+  {
+    id: "half-day",
+    badge: "02. HALF DAY",
+    title: "Udawalawe Village Experience",
+    subtitle: "Guided Tour Package",
+    duration: "2:30 PM – 8:30 PM (6 Hours)",
+    timeSlots: ["2:30 PM – 8:30 PM (6 Hours)"],
+    image: "/images/fleet_vibe.png",
+    accent: "amber",
+    highlights: [
+      "Katupila Wewa Boat Safari (Bird Watching)",
+      "Udawalawe Dam (Sunset)",
+      "Luxury Udawalawe Restaurant (Dinner)",
+      "Modern Billiards – Pool Game",
+      "Free Tuk-tuk Drop-off",
+    ],
+    pricingOptions: [
+      { label: "1 Person", people: 1, price: 10000 },
+      { label: "2 People", people: 2, price: 19000 },
+      { label: "3 People", people: 3, price: 27000 },
+    ],
+  },
+  {
+    id: "full-day",
+    badge: "03. FULL DAY",
+    title: "Udawalawe Village Experience",
+    subtitle: "Guided Full Day Tour",
+    duration: "10:00 AM – 9:00 PM (11 Hours)",
+    timeSlots: ["10:00 AM – 9:00 PM (11 Hours)"],
+    image: "/images/hero_bg.png",
+    accent: "teal",
+    popular: true,
+    highlights: [
+      "Katupila Wewa Boat Safari (Bird Watching)",
+      "Flying Fox Point",
+      "King Coconut Break",
+      "Udawalawe Dam (Sunset)",
+      "Elephant Transit Home",
+      "Luxury Udawalawe Restaurant (Dinner)",
+      "Modern Billiards – Pool Game",
+      "Free Tuk-tuk Drop-off",
+    ],
+    pricingOptions: [
+      { label: "1 Person", people: 1, price: 12000 },
+      { label: "2 People", people: 2, price: 22000 },
+      { label: "3 People", people: 3, price: 30000 },
+    ],
+  },
+];
+
+const PACKAGE_INCLUSIONS = [
+  { icon: Ticket, label: "All Tickets" },
+  { icon: Car, label: "Transport" },
+  { icon: CupSoda, label: "King Coconut" },
+  { icon: Droplets, label: "Drinking Water" },
+  { icon: Sparkles, label: "Beer or Juice" },
+  { icon: Utensils, label: "Dinner" },
+  { icon: CircleDot, label: "Billiards Game" },
+  { icon: Navigation, label: "Free Tuk-tuk Drop-off" },
+];
+
 export default function HomePage() {
   const navigate = useNavigate();
   const [bicycles, setBicycles] = useState([]);
   const [bookedVehicleNumbers, setBookedVehicleNumbers] = useState(new Set());
-  const [vehicleTab, setVehicleTab] = useState("bicycle");     // 'bicycle' | 'threewheeler' | 'scooter'
+  const [vehicleTab, setVehicleTab] = useState("bicycle");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedBicycle, setSelectedBicycle] = useState(null);
   const [showBooking, setShowBooking] = useState(false);
@@ -61,6 +147,20 @@ export default function HomePage() {
   const [checkingAvailability, setCheckingAvailability] = useState(false);
   const [availabilityError, setAvailabilityError] = useState("");
   const [bookingSuccessData, setBookingSuccessData] = useState(null);
+
+  const [selectedTierByPkg, setSelectedTierByPkg] = useState({
+    "dam-ride": 0,
+    "half-day": 0,
+    "full-day": 0,
+  });
+  const [packageModal, setPackageModal] = useState(null);
+  const [pkgBookingForm, setPkgBookingForm] = useState({
+    guestName: "",
+    date: "",
+    timeSlot: "",
+    tierIndex: 0,
+    notes: "",
+  });
 
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
@@ -74,8 +174,6 @@ export default function HomePage() {
     rentalType: "hourly",
   });
 
-  const revealingRefs = useRef([]);
-
   useEffect(() => {
     fetchBicycles();
 
@@ -87,13 +185,11 @@ export default function HomePage() {
           }
         });
       },
-      { threshold: 0.05 }
+      { threshold: 0.06 }
     );
 
-    const currentRefs = revealingRefs.current;
-    currentRefs.forEach((ref) => {
-      if (ref) observer.observe(ref);
-    });
+    const elements = document.querySelectorAll(".reveal-on-scroll");
+    elements.forEach((el) => observer.observe(el));
 
     return () => observer.disconnect();
   }, []);
@@ -109,7 +205,9 @@ export default function HomePage() {
       const availabilityResults = await Promise.all(
         vehicles.map(async (bike) => {
           try {
-            const availabilityRes = await fetch(API_BASE + "/bicycles/" + bike.bicyclenumber + "/availability");
+            const availabilityRes = await fetch(
+              `${API_BASE}/bicycles/${bike.bicyclenumber}/availability`
+            );
             if (!availabilityRes.ok) return { bicyclenumber: bike.bicyclenumber, booked: false };
             const slots = await availabilityRes.json();
             return {
@@ -153,7 +251,6 @@ export default function HomePage() {
     }
   };
 
-  // Check for date overlaps whenever start/end time or bookedSlots change
   useEffect(() => {
     if (!bookingForm.startTime || !bookingForm.endTime) {
       setAvailabilityError("");
@@ -170,12 +267,16 @@ export default function HomePage() {
 
     const overlap = bookedSlots.some((slot) => {
       const slotStart = new Date(slot.startTime);
-      const slotEnd = slot.endTime ? new Date(slot.endTime) : new Date(slotStart.getTime() + 24 * 60 * 60 * 1000);
+      const slotEnd = slot.endTime
+        ? new Date(slot.endTime)
+        : new Date(slotStart.getTime() + 24 * 60 * 60 * 1000);
       return selStart < slotEnd && selEnd > slotStart;
     });
 
     if (overlap) {
-      setAvailabilityError("⚠️ Selected vehicle is ALREADY RESERVED during this time window. Please select another date or vehicle.");
+      setAvailabilityError(
+        "⚠️ Selected vehicle is ALREADY RESERVED during this time window. Please select another date or vehicle."
+      );
     } else {
       setAvailabilityError("");
     }
@@ -273,7 +374,7 @@ export default function HomePage() {
       if (res.ok) {
         toast.success("🎉 Booking Confirmed! See summary details.");
         setBookingSuccessData({
-          orderId: result._id || `UDA-${Math.floor(100000 + Math.random() * 900000)}`,
+          orderId: result._id || `DAM-${Math.floor(100000 + Math.random() * 900000)}`,
           bikeName: selectedBicycle.name,
           bicyclenumber: selectedBicycle.bicyclenumber,
           startTime: bookingForm.startTime,
@@ -293,9 +394,51 @@ export default function HomePage() {
       } else {
         toast.error(result.error || "Booking failed.");
       }
-    } catch (err) {
+    } catch {
       toast.error("Network connection error. Please try again.");
     }
+  };
+
+  const openPackageModal = (pkg) => {
+    const userStored = localStorage.getItem("user");
+    const user = userStored ? JSON.parse(userStored) : null;
+    const today = new Date().toISOString().slice(0, 10);
+
+    setPackageModal(pkg);
+    setPkgBookingForm({
+      guestName: user?.name || "",
+      date: today,
+      timeSlot: pkg.timeSlots[0],
+      tierIndex: selectedTierByPkg[pkg.id] || 0,
+      notes: "",
+    });
+  };
+
+  const handlePackageWhatsAppSubmit = (e) => {
+    e.preventDefault();
+    if (!packageModal) return;
+
+    const chosenTier =
+      packageModal.pricingOptions[pkgBookingForm.tierIndex] || packageModal.pricingOptions[0];
+    const message = [
+      `Hello DAM TOURS! 🚲`,
+      `I would like to book the following package:`,
+      `• Package: ${packageModal.badge} - ${packageModal.title}`,
+      `• Option: ${chosenTier.label} (LKR ${chosenTier.price.toLocaleString()})`,
+      `• Date: ${pkgBookingForm.date || "Flexible"}`,
+      `• Time: ${pkgBookingForm.timeSlot}`,
+      pkgBookingForm.guestName ? `• Name: ${pkgBookingForm.guestName}` : null,
+      pkgBookingForm.notes ? `• Notes: ${pkgBookingForm.notes}` : null,
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    window.open(
+      `https://wa.me/94769131967?text=${encodeURIComponent(message)}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
+    setPackageModal(null);
   };
 
   const getUpcomingAvailability = () => {
@@ -354,7 +497,6 @@ export default function HomePage() {
     .filter((b) => (b.vehicleCategory || "bicycle") === vehicleTab)
     .filter((b) => selectedCategory === "All" || b.type?.toLowerCase() === selectedCategory.toLowerCase());
 
-  // Local ISO min string for date pickers
   const nowISO = new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
     .toISOString()
     .slice(0, 16);
@@ -364,152 +506,355 @@ export default function HomePage() {
       <Navbar />
 
       {/* ==================== HERO SECTION ==================== */}
-      <section id="hero" className="relative min-h-[90vh] flex items-center justify-center overflow-hidden py-16 px-4">
-        {/* Parallax Background & Overlay */}
+      <section id="hero" className="relative min-h-[92vh] flex items-center overflow-hidden py-16 lg:py-24 px-4">
+        {/* Background Scenery & Ambient Glows */}
         <div className="absolute inset-0 z-0">
           <img
             src="/images/hero_bg.png"
-            alt="Udawalawe Safari Landscape"
-            className="w-full h-full object-cover scale-105 filter brightness-90 dark:brightness-60 contrast-105"
+            alt="Udawalawe Elephant & Lake Landscape"
+            className="w-full h-full object-cover scale-105 filter brightness-90 dark:brightness-55 contrast-105"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-slate-950/70 via-slate-950/50 to-slate-50 dark:to-slate-950"></div>
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-emerald-500/20 via-transparent to-transparent"></div>
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/75 to-slate-950/50"></div>
+          <div className="absolute inset-0 bg-gradient-to-b from-slate-950/40 via-transparent to-slate-50 dark:to-slate-950"></div>
+
+          <div className="absolute top-20 left-1/4 w-72 h-72 md:w-96 md:h-96 bg-emerald-500/20 rounded-full blur-3xl pointer-events-none animate-blob" />
+          <div className="absolute bottom-24 right-1/4 w-72 h-72 md:w-96 md:h-96 bg-amber-500/15 rounded-full blur-3xl pointer-events-none animate-blob animation-delay-2000" />
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto text-center px-4">
-          {/* Location Badge */}
-          <div className="inline-flex items-center gap-3 mb-6 px-5 py-2.5 bg-emerald-500/20 border border-emerald-400/40 backdrop-blur-md rounded-full shadow-lg shadow-emerald-500/10">
-            <span className="relative flex h-3 w-3">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
-            </span>
-            <MapPin size={16} className="text-emerald-400" />
-            <span className="text-emerald-300 font-extrabold text-xs uppercase tracking-widest">
-              Udawalawe National Park & Lake Trails, Sri Lanka
-            </span>
-          </div>
+        <div className="relative z-10 max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          {/* Left Content */}
+          <div className="lg:col-span-7 text-left animate-slide-up">
+            {/* Brand + Location Pill */}
+            <div className="inline-flex items-center gap-3 mb-6 px-4 py-2 bg-emerald-500/20 border border-emerald-400/40 backdrop-blur-md rounded-full shadow-lg shadow-emerald-500/10 animate-float">
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
+              </span>
+              <MapPin size={15} className="text-emerald-400 shrink-0" />
+              <span className="text-emerald-200 font-extrabold text-[11px] uppercase tracking-widest">
+                Near Luxury Cafe Restaurant, Udawalawe
+              </span>
+            </div>
 
-          <h1 className="text-5xl sm:text-7xl md:text-8xl font-black text-white mb-6 tracking-tight leading-[1.08]">
-            Ride Into The <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400">
-              Wild Heart of Udawalawe
-            </span>
-          </h1>
+            <p className="text-amber-300 font-black uppercase tracking-[0.25em] text-xs sm:text-sm mb-3">
+              DAM TOURS • Bicycle & Vehicle Rentals
+            </p>
 
-          <p className="text-lg sm:text-xl md:text-2xl text-slate-200 mb-10 max-w-3xl mx-auto leading-relaxed font-normal">
-            Experience Sri Lanka's premier eco-friendly bicycle & three-wheeler rentals. Discover lake views, teak forest paths & wildlife trails.
-          </p>
+            <h1 className="text-5xl sm:text-6xl xl:text-7xl font-black text-white mb-5 tracking-tight leading-[1.06]">
+              Explore Udawalawe <br />
+              <span className="text-shimmer">Your Way!</span>
+            </h1>
 
-          {/* CTAs */}
-          <div className="flex flex-wrap justify-center items-center gap-5 mb-14">
-            <a
-              href="#fleet"
-              className="w-full sm:w-auto bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-10 py-5 rounded-2xl font-black text-lg transition-all transform hover:-translate-y-1 shadow-xl shadow-emerald-500/25 flex items-center justify-center gap-3 group active:scale-95"
-            >
-              <Zap size={22} className="fill-current" />
-              Book Now
-              <ArrowRight size={20} className="group-hover:translate-x-1.5 transition-transform" />
-            </a>
+            <p className="text-lg sm:text-xl text-slate-200 mb-8 max-w-2xl leading-relaxed">
+              <span className="font-bold text-emerald-300">Discover the Beauty of Udawalawe on Two Wheels.</span>{" "}
+              From our LKR 600 Dam Ride to guided Half-Day & Full-Day Village Experiences — ride freely along reservoir bunds, boat safaris & wildlife trails.
+            </p>
 
-            <a
-              href="https://wa.me/94769131967?text=Hi!%20I%20want%20to%20inquire%20about%20renting%20a%20vehicle%20in%20Udawalawe."
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full sm:w-auto bg-slate-900/90 hover:bg-slate-800 text-white px-8 py-5 rounded-2xl font-bold text-base transition-all border border-slate-700 flex items-center justify-center gap-3 backdrop-blur-md"
-            >
-              <MessageSquare size={20} className="text-emerald-400" />
-              WhatsApp Instant Chat
-            </a>
-          </div>
-
-          {/* Key Value Badges */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto">
-            {[
-              { icon: ShieldCheck, label: "Safety Helmets Free", sub: "Clean & Certified" },
-              { icon: MapPin, label: "Main Gate Location", sub: "2 Mins to Park Gate" },
-              { icon: Clock, label: "Flexible Durations", sub: "Hourly, Daily & Weekly" },
-              { icon: Star, label: "4.9/5 Rating", sub: "Over 10,000+ Rides" },
-            ].map((badge, idx) => (
-              <div
-                key={idx}
-                className="bg-white/90 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 backdrop-blur-md p-4 rounded-2xl shadow-sm text-left flex items-center gap-3"
-              >
-                <div className="p-2.5 bg-emerald-500/10 rounded-xl text-emerald-500 shrink-0">
-                  <badge.icon size={20} />
+            {/* Flyer 5 Highlights */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-9 max-w-2xl">
+              {[
+                { icon: Bike, text: "Rent a Bicycle & Explore Freely" },
+                { icon: Car, text: "Vehicle Rentals for Your Journey" },
+                { icon: TreePine, text: "Enjoy the Natural Beauty of Udawalawe" },
+                { icon: Wallet, text: "Affordable Rates & Great Service" },
+              ].map((item, idx) => (
+                <div
+                  key={idx}
+                  className="flex items-center gap-3 bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/15 rounded-2xl px-4 py-3 transition-all"
+                >
+                  <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-300 shrink-0">
+                    <item.icon size={17} />
+                  </div>
+                  <span className="text-xs sm:text-sm font-bold text-white">{item.text}</span>
                 </div>
-                <div>
-                  <p className="text-xs font-bold text-slate-900 dark:text-white leading-tight">{badge.label}</p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">{badge.sub}</p>
+              ))}
+            </div>
+
+            {/* CTAs */}
+            <div className="flex flex-wrap items-center gap-4">
+              <a
+                href="#packages"
+                className="w-full sm:w-auto bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 px-8 py-4 rounded-2xl font-black text-base transition-all transform hover:-translate-y-1 shadow-xl glow-emerald flex items-center justify-center gap-2.5 group active:scale-95"
+              >
+                <Compass size={20} />
+                Explore Tour Packages
+                <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+              </a>
+
+              <a
+                href="#fleet"
+                className="w-full sm:w-auto bg-amber-500 hover:bg-amber-400 text-slate-950 px-7 py-4 rounded-2xl font-black text-base transition-all transform hover:-translate-y-1 shadow-xl glow-amber flex items-center justify-center gap-2 active:scale-95"
+              >
+                <Zap size={18} className="fill-current" />
+                Rent a Vehicle
+              </a>
+
+              <a
+                href="https://wa.me/94769131967?text=Hi%20DAM%20TOURS!%20I%20would%20like%20to%20inquire%20about%20bicycle%20rentals%20or%20tour%20packages%20in%20Udawalawe."
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full sm:w-auto bg-slate-900/90 hover:bg-slate-800 text-white px-7 py-4 rounded-2xl font-bold text-sm transition-all border border-slate-700 hover:border-emerald-400/50 flex items-center justify-center gap-2.5 backdrop-blur-md"
+              >
+                <MessageSquare size={18} className="text-emerald-400" />
+                076 913 1967
+              </a>
+            </div>
+          </div>
+
+          {/* Right Polaroid / Experience Collage (Inspired by DAM TOURS Poster) */}
+          <div className="lg:col-span-5 hidden lg:block relative">
+            <div className="relative h-[490px] w-full">
+              {/* Main Floating Card */}
+              <div className="absolute top-0 right-2 w-80 bg-white dark:bg-slate-900 p-3 rounded-3xl shadow-2xl border border-white/20 animate-float-slow z-10">
+                <img
+                  src="/images/safari_vibe_AI.png"
+                  alt="Udawalawe Dam Ride Cycling"
+                  className="w-full h-56 object-cover rounded-2xl"
+                />
+                <div className="pt-3 px-1 flex items-center justify-between">
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
+                      Most Popular Ride
+                    </p>
+                    <p className="text-sm font-black text-slate-900 dark:text-white">
+                      Dam Ride — 4 Hours
+                    </p>
+                  </div>
+                  <span className="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-black text-xs shadow-md">
+                    LKR 600
+                  </span>
                 </div>
               </div>
-            ))}
+
+              {/* Polaroid 1 */}
+              <div className="absolute bottom-6 left-0 w-56 bg-white p-2.5 pb-4 rounded-2xl shadow-2xl polaroid-tilt-left z-20">
+                <img
+                  src="/images/fleet_vibe.png"
+                  alt="Udawalawe Village Experience"
+                  className="w-full h-36 object-cover rounded-xl"
+                />
+                <p className="text-center text-xs font-black text-slate-800 mt-2">
+                  Lakeside & Village Trails
+                </p>
+              </div>
+
+              {/* Polaroid 2 */}
+              <div className="absolute bottom-0 right-4 w-52 bg-white p-2.5 pb-4 rounded-2xl shadow-2xl polaroid-tilt-right z-30">
+                <img
+                  src="/images/safari_vibe.jpg"
+                  alt="Udawalawe Wildlife Experience"
+                  className="w-full h-32 object-cover rounded-xl"
+                />
+                <p className="text-center text-xs font-black text-slate-800 mt-2">
+                  Travel More... Live More...
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ==================== SAFARI EXPERIENCE VIBE ==================== */}
+      {/* ==================== SIGNATURE TOUR PACKAGES (FROM DAM TOURS FLYER) ==================== */}
       <section
-        id="experience"
-        className="py-24 px-4 bg-white dark:bg-slate-900 border-y border-slate-200 dark:border-slate-800/80 transition-colors"
+        id="packages"
+        className="reveal-on-scroll py-24 px-4 bg-white dark:bg-slate-900 border-y border-slate-200 dark:border-slate-800/80 relative overflow-hidden"
       >
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-14 items-center">
-          <div>
-            <span className="text-emerald-600 dark:text-emerald-400 font-extrabold text-xs uppercase tracking-widest block mb-2">
-              The Trail Vibe
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center max-w-3xl mx-auto mb-16">
+            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-extrabold text-xs uppercase tracking-widest mb-4">
+              <Sparkles size={14} /> DAM TOURS Signature Packages
             </span>
-            <h2 className="text-4xl sm:text-6xl font-black text-slate-900 dark:text-white tracking-tight leading-none mb-6">
-              Feel The Nature of <br />
-              <span className="text-emerald-500 italic">Udawalawe Reservoir</span>
+            <h2 className="text-4xl sm:text-6xl font-black text-slate-900 dark:text-white tracking-tight uppercase">
+              Choose Your <span className="text-emerald-500">Adventure</span>
             </h2>
-            <p className="text-slate-600 dark:text-slate-300 text-base sm:text-lg leading-relaxed mb-8">
-              Udawalawe is famous for its wild elephant sightings, serene lakeside sunsets, and lush teak plantations. Our top-grade mountain bikes and three-wheelers give you complete freedom to explore hidden paths inaccessible by heavy safari jeeps.
+            <p className="text-slate-600 dark:text-slate-400 text-base sm:text-lg mt-3">
+              Whether you want a peaceful 4-hour bicycle ride along the reservoir bund or an all-inclusive guided village & wildlife tour.
             </p>
+          </div>
 
-            <div className="space-y-4">
-              {[
-                "Lakeside Sunset Rides — Scenic path along Udawalawe tank bund",
-                "Teak Forest Trails — Shaded off-road tracks for nature cycling",
-                "Local Village Culture — Explore peaceful farmland & countryside",
-              ].map((feat, idx) => (
-                <div key={idx} className="flex items-center gap-3">
-                  <div className="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xs font-bold shrink-0">
-                    ✓
+          {/* 3 Packages Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
+            {TOUR_PACKAGES.map((pkg) => {
+              const selectedIdx = selectedTierByPkg[pkg.id] || 0;
+              const activeTier = pkg.pricingOptions[selectedIdx] || pkg.pricingOptions[0];
+
+              return (
+                <div
+                  key={pkg.id}
+                  className={`relative rounded-3xl overflow-hidden border flex flex-col justify-between card-modern-hover bg-slate-50 dark:bg-slate-950 ${
+                    pkg.popular
+                      ? "border-emerald-500 shadow-xl shadow-emerald-500/10 ring-2 ring-emerald-500/20"
+                      : "border-slate-200 dark:border-slate-800 shadow-sm"
+                  }`}
+                >
+                  {pkg.popular && (
+                    <div className="absolute top-4 left-4 z-20 px-3.5 py-1.5 rounded-full bg-amber-400 text-slate-950 font-black text-[10px] uppercase tracking-wider shadow-lg animate-pulse-glow">
+                      ★ Best Value Full Day
+                    </div>
+                  )}
+
+                  <div>
+                    {/* Package Header Image */}
+                    <div className="h-52 relative overflow-hidden">
+                      <img
+                        src={pkg.image}
+                        alt={pkg.title}
+                        className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
+                      <div className="absolute bottom-4 left-5 right-5">
+                        <span className="inline-block px-3 py-1 rounded-full bg-emerald-500 text-slate-950 font-black text-[10px] uppercase tracking-widest mb-1.5">
+                          {pkg.badge}
+                        </span>
+                        <h3 className="text-2xl font-black text-white leading-tight">
+                          {pkg.title}
+                        </h3>
+                        <p className="text-amber-300 text-xs font-bold mt-0.5">{pkg.subtitle}</p>
+                      </div>
+                    </div>
+
+                    {/* Package Body */}
+                    <div className="p-6 space-y-5">
+                      {/* Time Badge */}
+                      <div className="flex items-center gap-2.5 bg-amber-400/15 dark:bg-amber-400/10 border border-amber-400/30 rounded-2xl px-4 py-3 text-slate-900 dark:text-amber-200">
+                        <Clock size={18} className="text-amber-500 shrink-0" />
+                        <div className="text-xs font-bold leading-snug">
+                          {pkg.id === "dam-ride" ? (
+                            <>
+                              <span className="block font-black">4 Hours</span>
+                              <span className="text-slate-600 dark:text-slate-300">
+                                5:00 AM – 9:00 AM or 3:00 PM – 7:00 PM
+                              </span>
+                            </>
+                          ) : (
+                            <span>Tour Time: {pkg.duration}</span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Highlights */}
+                      <ul className="space-y-2.5">
+                        {pkg.highlights.map((item, i) => (
+                          <li key={i} className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-300 font-medium">
+                            <CheckCircle2 size={17} className="text-emerald-500 shrink-0 mt-0.5" />
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
-                  <span className="text-slate-700 dark:text-slate-200 font-bold text-sm">{feat}</span>
+
+                  {/* Pricing + Book Button */}
+                  <div className="p-6 pt-0 space-y-4">
+                    {pkg.pricingOptions.length === 1 ? (
+                      <div className="bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 rounded-2xl p-4 text-center shadow-md">
+                        <p className="text-[11px] font-black uppercase tracking-widest opacity-80">
+                          Only
+                        </p>
+                        <p className="text-3xl font-black tracking-tight">
+                          LKR {pkg.flatPrice.toLocaleString()}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                          <Users size={13} className="text-emerald-500" /> Select Group Size:
+                        </p>
+                        <div className="grid grid-cols-3 gap-2">
+                          {pkg.pricingOptions.map((opt, idx) => (
+                            <button
+                              key={opt.label}
+                              type="button"
+                              onClick={() =>
+                                setSelectedTierByPkg((prev) => ({ ...prev, [pkg.id]: idx }))
+                              }
+                              className={`p-2.5 rounded-xl border text-center transition-all ${
+                                selectedIdx === idx
+                                  ? "bg-amber-400 border-amber-500 text-slate-950 shadow-md scale-[1.03]"
+                                  : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-amber-400"
+                              }`}
+                            >
+                              <span className="block text-[10px] font-bold uppercase">
+                                {opt.label}
+                              </span>
+                              <span className="block text-xs font-black mt-0.5">
+                                LKR {opt.price.toLocaleString()}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => openPackageModal(pkg)}
+                      className="w-full py-4 rounded-2xl font-black text-sm text-white bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 transition-all active:scale-95"
+                    >
+                      <MessageSquare size={17} />
+                      Book {pkg.badge.split(" ").slice(1).join(" ")} — LKR{" "}
+                      {activeTier.price.toLocaleString()}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* What's Included Strip (Half Day & Full Day) */}
+          <div className="mt-14 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-sm">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+              <div>
+                <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+                  What&apos;s Included?
+                </h3>
+                <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider mt-0.5">
+                  For Half Day &amp; Full Day Packages Only
+                </p>
+              </div>
+              <div className="inline-flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+                <CreditCard size={18} className="text-emerald-500" />
+                <span className="text-xs font-black text-slate-800 dark:text-slate-200">
+                  Card Payment Available:
+                </span>
+                <span className="px-2 py-0.5 rounded bg-blue-600 text-white text-[10px] font-black tracking-wider">
+                  VISA
+                </span>
+                <span className="px-2 py-0.5 rounded bg-gradient-to-r from-red-500 to-amber-500 text-white text-[10px] font-black tracking-wider">
+                  Mastercard
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+              {PACKAGE_INCLUSIONS.map((inc, idx) => (
+                <div
+                  key={idx}
+                  className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3.5 text-center flex flex-col items-center justify-center gap-2 hover:border-emerald-500/40 transition-all group"
+                >
+                  <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-500 group-hover:scale-110 transition-transform">
+                    <inc.icon size={18} />
+                  </div>
+                  <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 leading-tight">
+                    {inc.label}
+                  </span>
                 </div>
               ))}
             </div>
           </div>
-
-          <div className="relative rounded-3xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800">
-            <img
-              src="/images/safari_vibe_AI.png"
-              alt="Udawalawe Bicycle Trail Experience"
-              className="w-full h-[420px] object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent flex items-end p-8">
-              <div className="text-white">
-                <span className="px-3 py-1 bg-emerald-500 text-slate-950 text-[10px] font-black uppercase rounded-full tracking-wider">
-                  Safari Experience
-                </span>
-                <h3 className="text-2xl font-black mt-2">Udawalawe Lake Bund Ride</h3>
-                <p className="text-slate-300 text-xs mt-1">Perfect for couples, solo travelers & families.</p>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
-      {/* ==================== VEHICLE FLEET (CORE RENTAL) ==================== */}
+      {/* ==================== VEHICLE FLEET (LIVE ONLINE BOOKING) ==================== */}
       <section
         id="fleet"
-        className="py-24 px-4 bg-slate-50 dark:bg-slate-950 transition-colors"
+        className="reveal-on-scroll py-24 px-4 bg-slate-50 dark:bg-slate-950 transition-colors"
       >
         <div className="max-w-7xl mx-auto">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-14 gap-6">
             <div>
               <span className="text-emerald-600 dark:text-emerald-400 font-extrabold text-xs uppercase tracking-widest block mb-2">
-                Udawalawe Rental Fleet
+                DAM TOURS Online Fleet
               </span>
               <h2 className="text-4xl sm:text-6xl font-black text-slate-900 dark:text-white tracking-tight uppercase italic">
                 Choose Your <span className="text-emerald-500">Ride</span>
@@ -525,33 +870,33 @@ export default function HomePage() {
 
             {/* Vehicle Category Tabs */}
             <div className="flex flex-col gap-4">
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2 p-1.5 bg-slate-200/70 dark:bg-slate-900 rounded-2xl border border-slate-300/60 dark:border-slate-800">
                 <button
                   onClick={() => { setVehicleTab("bicycle"); setSelectedCategory("All"); }}
-                  className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-black text-sm transition-all shadow-sm ${
+                  className={`flex items-center gap-2 px-5 py-3 rounded-xl font-black text-sm transition-all duration-300 ${
                     vehicleTab === "bicycle"
-                      ? "bg-emerald-500 text-white shadow-emerald-500/20"
-                      : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800"
+                      ? "bg-emerald-500 text-white shadow-md glow-emerald"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                   }`}
                 >
                   <Bike size={18} /> Bicycles
                 </button>
                 <button
                   onClick={() => { setVehicleTab("threewheeler"); setSelectedCategory("All"); }}
-                  className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-black text-sm transition-all shadow-sm ${
+                  className={`flex items-center gap-2 px-5 py-3 rounded-xl font-black text-sm transition-all duration-300 ${
                     vehicleTab === "threewheeler"
-                      ? "bg-amber-500 text-white shadow-amber-500/20"
-                      : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800"
+                      ? "bg-amber-500 text-white shadow-md glow-amber"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                   }`}
                 >
                   🛺 Three Wheelers
                 </button>
                 <button
                   onClick={() => { setVehicleTab("scooter"); setSelectedCategory("All"); }}
-                  className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-black text-sm transition-all shadow-sm ${
+                  className={`flex items-center gap-2 px-5 py-3 rounded-xl font-black text-sm transition-all duration-300 ${
                     vehicleTab === "scooter"
-                      ? "bg-cyan-500 text-white shadow-cyan-500/20"
-                      : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800"
+                      ? "bg-cyan-500 text-white shadow-md glow-cyan"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                   }`}
                 >
                   🛵 Scooters
@@ -567,10 +912,10 @@ export default function HomePage() {
                     className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all ${
                       selectedCategory === cat
                         ? vehicleTab === "threewheeler"
-                          ? "bg-amber-500 text-white"
+                          ? "bg-amber-500 text-white shadow-sm"
                           : vehicleTab === "scooter"
-                          ? "bg-cyan-500 text-white"
-                          : "bg-emerald-500 text-white"
+                          ? "bg-cyan-500 text-white shadow-sm"
+                          : "bg-emerald-500 text-white shadow-sm"
                         : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800"
                     }`}
                   >
@@ -585,16 +930,15 @@ export default function HomePage() {
             {filteredBicycles.map((bike) => (
               <div
                 key={bike._id}
-                className="group bg-white dark:bg-slate-900 rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 transition-all duration-300 shadow-sm hover:shadow-xl dark:hover:shadow-slate-900/80 flex flex-col justify-between"
+                className="group bg-white dark:bg-slate-900 rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800/80 hover:border-emerald-500/50 card-modern-hover flex flex-col justify-between"
               >
                 <div>
-                  {/* Bike Image */}
                   <div className="h-60 relative overflow-hidden bg-slate-100 dark:bg-slate-800/60 flex items-center justify-center">
                     {bike.image ? (
                       <img
                         src={resolveImageUrl(bike.image)}
                         alt={bike.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                         onError={(event) => {
                           event.currentTarget.onerror = null;
                           event.currentTarget.src = fallbackImageForCategory(bike.vehicleCategory);
@@ -610,14 +954,14 @@ export default function HomePage() {
                       </div>
                     )}
                     <div className="absolute top-4 right-4">
-                      <span className="px-3 py-1.5 bg-slate-900/90 text-white rounded-full text-[11px] font-black uppercase tracking-wider shadow-md">
+                      <span className="px-3 py-1.5 bg-slate-900/90 text-white rounded-full text-[11px] font-black uppercase tracking-wider shadow-md backdrop-blur-sm">
                         {bike.type || "Adventure"}
                       </span>
                     </div>
 
                     <div className="absolute bottom-4 left-4">
                       <span
-                        className={`px-3 py-1 rounded-full text-[11px] font-bold ${
+                        className={`px-3 py-1 rounded-full text-[11px] font-bold backdrop-blur-md ${
                           getVehicleStatus(bike) === "Unavailable"
                             ? "bg-red-500/20 border border-red-500/40 text-red-700 dark:text-red-400"
                             : getVehicleStatus(bike) === "Booked"
@@ -642,17 +986,16 @@ export default function HomePage() {
                       </div>
                     </div>
 
-                    {/* Pricing Tiers */}
                     <div className="grid grid-cols-3 gap-3 mb-6">
-                      <div className="bg-slate-50 dark:bg-slate-800 p-3 rounded-xl text-center border border-slate-100 dark:border-slate-700">
+                      <div className="bg-slate-50 dark:bg-slate-800/80 p-3 rounded-2xl text-center border border-slate-100 dark:border-slate-700/60">
                         <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Hourly</p>
                         <p className="text-sm font-black text-emerald-600 dark:text-emerald-400">Rs.{bike.pricePerHour}</p>
                       </div>
-                      <div className="bg-slate-50 dark:bg-slate-800 p-3 rounded-xl text-center border border-slate-100 dark:border-slate-700">
+                      <div className="bg-slate-50 dark:bg-slate-800/80 p-3 rounded-2xl text-center border border-slate-100 dark:border-slate-700/60">
                         <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Daily</p>
                         <p className="text-sm font-black text-slate-900 dark:text-white">Rs.{bike.pricePerDay}</p>
                       </div>
-                      <div className="bg-slate-50 dark:bg-slate-800 p-3 rounded-xl text-center border border-slate-100 dark:border-slate-700">
+                      <div className="bg-slate-50 dark:bg-slate-800/80 p-3 rounded-2xl text-center border border-slate-100 dark:border-slate-700/60">
                         <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Weekly</p>
                         <p className="text-sm font-black text-slate-900 dark:text-white">Rs.{bike.pricePerWeek}</p>
                       </div>
@@ -665,14 +1008,18 @@ export default function HomePage() {
                     onClick={() => openBookingModal(bike)}
                     className={`w-full py-4 rounded-2xl font-black text-base transition-all flex items-center justify-center gap-2 active:scale-95 min-h-[48px] shadow-lg text-white ${
                       bike.vehicleCategory === "threewheeler"
-                        ? "bg-amber-500 hover:bg-amber-400 shadow-amber-500/20"
+                        ? "bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 shadow-amber-500/25"
                         : bike.vehicleCategory === "scooter"
-                        ? "bg-cyan-500 hover:bg-cyan-400 shadow-cyan-500/20"
-                        : "bg-emerald-500 hover:bg-emerald-400 shadow-emerald-500/20"
+                        ? "bg-gradient-to-r from-cyan-500 to-sky-500 hover:from-cyan-400 hover:to-sky-400 shadow-cyan-500/25"
+                        : "bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 shadow-emerald-500/25"
                     }`}
                   >
                     <Calendar size={18} />
-                    {bike.vehicleCategory === "threewheeler" ? "Book This 3-Wheeler" : bike.vehicleCategory === "scooter" ? "Book This Scooter" : "Book This Bike"}
+                    {bike.vehicleCategory === "threewheeler"
+                      ? "Book This 3-Wheeler"
+                      : bike.vehicleCategory === "scooter"
+                      ? "Book This Scooter"
+                      : "Book This Bike"}
                   </button>
                 </div>
               </div>
@@ -683,10 +1030,14 @@ export default function HomePage() {
             <div className="text-center py-16 bg-white dark:bg-slate-900/50 rounded-3xl border border-dashed border-slate-300 dark:border-slate-800 mt-8">
               {vehicleTab === "threewheeler"
                 ? <span className="text-6xl block mb-4">🛺</span>
+                : vehicleTab === "scooter"
+                ? <span className="text-6xl block mb-4">🛵</span>
                 : <Bike size={56} className="mx-auto text-slate-400 dark:text-slate-600 mb-4" />}
               <p className="text-slate-600 dark:text-slate-300 font-bold text-lg">
                 {vehicleTab === "threewheeler"
-                  ? "No three-wheelers listed yet. Check back soon!"
+                  ? "No three-wheelers listed online yet — WhatsApp us for instant booking!"
+                  : vehicleTab === "scooter"
+                  ? "No scooters listed online yet — WhatsApp us for instant booking!"
                   : `No bicycles found for "${selectedCategory}".`}
               </p>
             </div>
@@ -694,54 +1045,75 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ==================== ABOUT SECTION ==================== */}
-      <section id="about" className="py-24 px-4 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 transition-colors">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+      {/* ==================== WHY CHOOSE DAM TOURS ==================== */}
+      <section
+        id="experience"
+        className="reveal-on-scroll py-24 px-4 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 transition-colors"
+      >
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-14 items-center">
           <div>
             <span className="text-emerald-600 dark:text-emerald-400 font-extrabold text-xs uppercase tracking-widest block mb-2">
-              About Udawalawe Rentals
+              Why Choose DAM TOURS?
             </span>
-            <h2 className="text-3xl sm:text-5xl font-black text-slate-900 dark:text-white tracking-tight mb-6">
-              Promoting Eco-Friendly Tourism in Sri Lanka
+            <h2 className="text-4xl sm:text-5xl font-black text-slate-900 dark:text-white tracking-tight leading-[1.1] mb-6">
+              Rent Today &amp; Make Your{" "}
+              <span className="text-emerald-500 italic">Trip Unforgettable!</span>
             </h2>
-            <p className="text-slate-600 dark:text-slate-300 leading-relaxed text-base mb-6">
-              Founded by local adventure enthusiasts in Udawalawe, our mission is to provide visitors with safe, eco-conscious, and unforgettable ways to explore the national park surroundings.
+            <p className="text-slate-600 dark:text-slate-300 text-base sm:text-lg leading-relaxed mb-8">
+              Located right near Luxury Cafe Restaurant in Udawalawe, DAM TOURS gives travelers complete freedom to experience lakeside sunsets, Katupila Wewa bird watching, elephants, and village life.
             </p>
 
-            <div className="grid grid-cols-2 gap-6 pt-4 border-t border-slate-100 dark:border-slate-800">
-              <div>
-                <p className="text-3xl font-black text-emerald-500">10,000+</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mt-1">Happy Cyclists</p>
-              </div>
-              <div>
-                <p className="text-3xl font-black text-emerald-500">100%</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mt-1">Safety Certified</p>
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+              {[
+                { title: "Explore at your own pace", desc: "Flexible 4hr, half-day & full-day rides" },
+                { title: "Perfect for tourists & locals", desc: "Friendly local guidance & safe routes" },
+                { title: "Experience wildlife & nature", desc: "Dam bunds, reservoir & Elephant Transit Home" },
+                { title: "Travel smart, travel better", desc: "Clean gear, tuk-tuk drop-off & card payments" },
+              ].map((feat, idx) => (
+                <div
+                  key={idx}
+                  className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60 flex items-start gap-3"
+                >
+                  <CheckCircle2 className="text-emerald-500 w-5 h-5 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm font-black text-slate-900 dark:text-white">{feat.title}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{feat.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-500/15 to-amber-500/15 border border-emerald-500/30">
+              <Sparkles size={18} className="text-emerald-500" />
+              <span className="font-black text-sm italic text-slate-900 dark:text-white">
+                &ldquo;Travel More... Live More...&rdquo;
+              </span>
             </div>
           </div>
 
-          <div className="bg-slate-100 dark:bg-slate-800 p-8 rounded-3xl border border-slate-200 dark:border-slate-700">
-            <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-4">Rental Includes:</h3>
-            <ul className="space-y-3 text-slate-700 dark:text-slate-300 text-sm font-medium">
-              <li className="flex items-center gap-3">
-                <CheckCircle2 className="text-emerald-500 w-5 h-5 shrink-0" /> Safety Helmet & High-Vis Vest
-              </li>
-              <li className="flex items-center gap-3">
-                <CheckCircle2 className="text-emerald-500 w-5 h-5 shrink-0" /> Heavy-Duty Cable Lock & Key
-              </li>
-              <li className="flex items-center gap-3">
-                <CheckCircle2 className="text-emerald-500 w-5 h-5 shrink-0" /> Free Offline Trail Map App Recommendation
-              </li>
-              <li className="flex items-center gap-3">
-                <CheckCircle2 className="text-emerald-500 w-5 h-5 shrink-0" /> 24/7 Roadside Assistance in Udawalawe area
-              </li>
-            </ul>
+          <div className="relative rounded-3xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 group card-modern-hover">
+            <img
+              src="/images/safari_vibe_AI.png"
+              alt="DAM TOURS Udawalawe Dam Ride"
+              className="w-full h-[430px] object-cover group-hover:scale-105 transition-transform duration-700"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent flex items-end p-8">
+              <div className="text-white">
+                <span className="px-3.5 py-1.5 bg-amber-400 text-slate-950 text-[10px] font-black uppercase rounded-full tracking-wider inline-block">
+                  4 km Dam Road • Reservoir Bund
+                </span>
+                <h3 className="text-2xl font-black mt-2">Udawalawe Reservoir Sunset Ride</h3>
+                <p className="text-slate-300 text-xs mt-1">
+                  Start at 5:00 AM for misty mornings or 3:00 PM for golden hour sunsets.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
       {/* ==================== REVIEWS SECTION ==================== */}
-      <section id="reviews" className="py-24 px-4 bg-slate-50 dark:bg-slate-950 transition-colors">
+      <section id="reviews" className="reveal-on-scroll py-24 px-4 bg-slate-50 dark:bg-slate-950 transition-colors">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
             <span className="text-emerald-600 dark:text-emerald-400 font-extrabold text-xs uppercase tracking-widest block mb-2">
@@ -757,26 +1129,29 @@ export default function HomePage() {
               {
                 name: "Sarah & Mark",
                 location: "United Kingdom 🇬🇧",
-                review: "Renting bikes here was the highlight of our Udawalawe trip! Riding along the reservoir at sunset while seeing peacocks was unreal.",
+                review: "The Half Day Village Experience with DAM TOURS was unreal! Boat safari at Katupila Wewa, sunset on the dam, dinner and pool game — worth every rupee.",
                 rating: 5,
-                tag: "Lake Safari Ride",
+                tag: "Half Day Tour",
               },
               {
                 name: "Julien Dupont",
                 location: "France 🇫🇷",
-                review: "Top quality mountain bikes with smooth gear switching. The staff gave us a fantastic offline map for village backroads. Highly recommended!",
+                review: "Did the 4-hour Dam Ride at 3 PM for just LKR 600. Great mountain bikes, super friendly owner and amazing reservoir views!",
                 rating: 5,
-                tag: "Mountain Trail",
+                tag: "Dam Ride",
               },
               {
                 name: "Dilshan & Friends",
                 location: "Colombo, Sri Lanka 🇱🇰",
-                review: "Super easy online booking system. Bikes were clean and ready when we arrived at Udawalawe main gate. Great price for a full day rental!",
+                review: "Full Day package covered everything — King coconut, Flying Fox point, Elephant Transit Home, dinner and free tuk-tuk drop-off!",
                 rating: 5,
-                tag: "Full Day Explorer",
+                tag: "Full Day Tour",
               },
             ].map((rev, idx) => (
-              <div key={idx} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 rounded-3xl flex flex-col justify-between shadow-sm hover:shadow-md transition-all">
+              <div
+                key={idx}
+                className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 p-8 rounded-3xl flex flex-col justify-between shadow-sm card-modern-hover group"
+              >
                 <div>
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex text-amber-400 gap-1">
@@ -784,12 +1159,12 @@ export default function HomePage() {
                         <Star key={i} size={18} className="fill-current" />
                       ))}
                     </div>
-                    <span className="px-3 py-1 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-full text-[10px] font-bold uppercase">
+                    <span className="px-3 py-1 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-full text-[10px] font-bold uppercase border border-emerald-500/20">
                       {rev.tag}
                     </span>
                   </div>
                   <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed mb-6 italic">
-                    "{rev.review}"
+                    &ldquo;{rev.review}&rdquo;
                   </p>
                 </div>
                 <div className="border-t border-slate-100 dark:border-slate-800 pt-4 flex justify-between items-center">
@@ -803,81 +1178,129 @@ export default function HomePage() {
       </section>
 
       {/* ==================== CONTACT & MAP ==================== */}
-      <section id="contact" className="py-24 px-4 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 transition-colors">
+      <section id="contact" className="reveal-on-scroll py-24 px-4 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 transition-colors">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
             <span className="text-emerald-600 dark:text-emerald-400 font-extrabold text-xs uppercase tracking-widest block mb-2">
-              Location & Contact
+              Location &amp; Contact
             </span>
             <h2 className="text-4xl sm:text-6xl font-black text-slate-900 dark:text-white tracking-tight uppercase italic">
-              Find Us In <span className="text-emerald-500">Udawalawe</span>
+              Find <span className="text-emerald-500">DAM TOURS</span>
             </h2>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <div className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-8 rounded-3xl flex flex-col justify-between">
-              <div className="space-y-6">
-                <h3 className="text-xl font-black text-slate-900 dark:text-white">Udawalawe Rental Hub</h3>
+            <div className="bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 p-8 rounded-3xl flex flex-col justify-between card-modern-hover">
+              <div className="space-y-5">
+                <div>
+                  <h3 className="text-xl font-black text-slate-900 dark:text-white">DAM TOURS Hub</h3>
+                  <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
+                    Bicycle &amp; Vehicle Rentals
+                  </p>
+                </div>
+
                 <div className="space-y-4">
                   <div className="flex items-start gap-4">
                     <div className="p-3 bg-emerald-500/10 rounded-2xl text-emerald-500 shrink-0">
-                      <MapPin size={22} />
+                      <MapPin size={20} />
                     </div>
                     <div>
                       <p className="text-xs font-bold text-slate-400 uppercase">Address</p>
                       <p className="text-slate-800 dark:text-slate-200 font-semibold text-sm">
-                        Main Junction Road, Udawalawe, Sri Lanka (Near Elephant Transit Home)
+                        Near Luxury Cafe Restaurant, Udawalawe, Sri Lanka
                       </p>
                     </div>
                   </div>
 
                   <div className="flex items-start gap-4">
                     <div className="p-3 bg-emerald-500/10 rounded-2xl text-emerald-500 shrink-0">
-                      <Phone size={22} />
+                      <Phone size={20} />
                     </div>
                     <div>
-                      <p className="text-xs font-bold text-slate-400 uppercase">Hotline</p>
+                      <p className="text-xs font-bold text-slate-400 uppercase">Phone / WhatsApp</p>
                       <a
                         href="tel:+94769131967"
                         className="text-slate-800 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 font-semibold text-sm transition-colors"
                       >
-                        +94 76 913 1967
+                        076 913 1967 (+94 76 913 1967)
                       </a>
                     </div>
                   </div>
 
                   <div className="flex items-start gap-4">
                     <div className="p-3 bg-emerald-500/10 rounded-2xl text-emerald-500 shrink-0">
-                      <Clock size={22} />
+                      <Mail size={20} />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-slate-400 uppercase">Email</p>
+                      <a
+                        href="mailto:damtours100@gmail.com"
+                        className="text-slate-800 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 font-semibold text-sm transition-colors break-all"
+                      >
+                        damtours100@gmail.com
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-4">
+                    <div className="p-3 bg-pink-500/10 rounded-2xl text-pink-500 shrink-0">
+                      <Instagram size={20} />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-slate-400 uppercase">Instagram</p>
+                      <a
+                        href="https://www.instagram.com/damtour_s"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-slate-800 dark:text-slate-200 hover:text-pink-500 font-semibold text-sm transition-colors"
+                      >
+                        @damtour_s
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-4">
+                    <div className="p-3 bg-emerald-500/10 rounded-2xl text-emerald-500 shrink-0">
+                      <Clock size={20} />
                     </div>
                     <div>
                       <p className="text-xs font-bold text-slate-400 uppercase">Operating Hours</p>
                       <p className="text-slate-800 dark:text-slate-200 font-semibold text-sm">
-                        6:00 AM – 7:00 PM (Monday – Sunday)
+                        5:00 AM – 9:00 PM (Daily)
                       </p>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <a
-                href="https://wa.me/94769131967?text=Hi!%20I%20want%20to%20inquire%20about%20renting%20a%20vehicle%20in%20Udawalawe."
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full bg-emerald-500 hover:bg-emerald-400 text-white py-4 rounded-2xl font-black text-center text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 mt-6"
-              >
-                <MessageSquare size={18} /> Send Message on WhatsApp
-              </a>
+              <div className="space-y-3 mt-6">
+                <a
+                  href="https://wa.me/94769131967?text=Hi%20DAM%20TOURS!%20I%20want%20to%20inquire%20about%20renting%20a%20bicycle%20or%20tour%20package."
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full bg-emerald-500 hover:bg-emerald-400 text-white py-4 rounded-2xl font-black text-center text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition-all"
+                >
+                  <MessageSquare size={18} /> WhatsApp Us Now
+                </a>
+                <a
+                  href="https://maps.app.goo.gl/TecSC4R79z12yKcP6"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-white border border-slate-200 dark:border-slate-700 py-3.5 rounded-2xl font-bold text-center text-sm flex items-center justify-center gap-2 transition-all"
+                >
+                  <Navigation size={16} className="text-emerald-500" /> Open in Google Maps
+                </a>
+              </div>
             </div>
 
             {/* Google Map Embed */}
-            <div className="lg:col-span-2 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl overflow-hidden min-h-[380px] shadow-sm relative">
+            <div className="lg:col-span-2 bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 rounded-3xl overflow-hidden min-h-[420px] shadow-sm relative card-modern-hover">
               <iframe
-                title="Udawalawe Bicycle Rentals Location Map"
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3964.6757123986064!2d80.88722!3d6.43583!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3ae408a28723c345%3A0x6b772c91cf9e3e3b!2sUdawalawe%20National%20Park!5e0!3m2!1sen!2slk!4v1700000000000!5m2!1sen!2slk"
+                title="DAM TOURS Udawalawe Location Map"
+                src="https://maps.google.com/maps?cid=9128377719347648777&output=embed"
                 width="100%"
                 height="100%"
-                style={{ border: 0, minHeight: "380px" }}
+                style={{ border: 0, minHeight: "420px" }}
                 allowFullScreen=""
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
@@ -887,23 +1310,148 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ==================== UPGRADED BOOKING MODAL ==================== */}
+      {/* ==================== PACKAGE WHATSAPP BOOKING MODAL ==================== */}
+      {packageModal && (
+        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[9999] flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-8 animate-scale-in">
+            <div className="px-7 py-5 flex justify-between items-center text-white bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600">
+              <div>
+                <span className="font-black text-[11px] uppercase tracking-widest opacity-90">
+                  {packageModal.badge}
+                </span>
+                <h3 className="text-xl font-black">{packageModal.title}</h3>
+              </div>
+              <button
+                onClick={() => setPackageModal(null)}
+                className="bg-black/20 hover:bg-black/40 p-2 rounded-full transition-colors"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handlePackageWhatsAppSubmit} className="p-7 space-y-5">
+              <div>
+                <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-2">
+                  Select Option / Group Size
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {packageModal.pricingOptions.map((opt, idx) => (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      onClick={() => setPkgBookingForm({ ...pkgBookingForm, tierIndex: idx })}
+                      className={`p-3 rounded-2xl border text-center transition-all ${
+                        pkgBookingForm.tierIndex === idx
+                          ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-black shadow-sm"
+                          : "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300"
+                      }`}
+                    >
+                      <span className="block text-[11px] uppercase font-bold">{opt.label}</span>
+                      <span className="block text-sm font-black mt-0.5">
+                        LKR {opt.price.toLocaleString()}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1.5">
+                    Preferred Date
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    min={new Date().toISOString().slice(0, 10)}
+                    value={pkgBookingForm.date}
+                    onChange={(e) => setPkgBookingForm({ ...pkgBookingForm, date: e.target.value })}
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl py-3 px-4 text-sm font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1.5">
+                    Time Slot
+                  </label>
+                  <select
+                    value={pkgBookingForm.timeSlot}
+                    onChange={(e) =>
+                      setPkgBookingForm({ ...pkgBookingForm, timeSlot: e.target.value })
+                    }
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl py-3 px-4 text-sm font-semibold"
+                  >
+                    {packageModal.timeSlots.map((slot) => (
+                      <option key={slot} value={slot}>
+                        {slot}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1.5">
+                  Your Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Enter your name"
+                  value={pkgBookingForm.guestName}
+                  onChange={(e) =>
+                    setPkgBookingForm({ ...pkgBookingForm, guestName: e.target.value })
+                  }
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl py-3 px-4 text-sm font-semibold"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1.5">
+                  Pickup / Special Requests (Optional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Hotel name or pickup details"
+                  value={pkgBookingForm.notes}
+                  onChange={(e) => setPkgBookingForm({ ...pkgBookingForm, notes: e.target.value })}
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl py-3 px-4 text-sm font-semibold"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-black py-4 rounded-2xl shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 text-sm active:scale-95 transition-all"
+              >
+                <MessageSquare size={18} /> Reserve Package via WhatsApp
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== VEHICLE BOOKING MODAL ==================== */}
       {showBooking && selectedBicycle && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[9999] flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-8 animate-in fade-in zoom-in duration-300">
-            {/* Modal Header */}
-            <div className={`px-8 py-6 flex justify-between items-center text-white bg-gradient-to-r ${
-              selectedBicycle.vehicleCategory === "threewheeler"
-                ? "from-amber-500 via-orange-500 to-yellow-500"
-                : "from-emerald-500 via-teal-500 to-cyan-500"
-            }`}>
+          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-8 animate-scale-in">
+            <div
+              className={`px-8 py-6 flex justify-between items-center text-white bg-gradient-to-r ${
+                selectedBicycle.vehicleCategory === "threewheeler"
+                  ? "from-amber-500 via-orange-500 to-yellow-500"
+                  : selectedBicycle.vehicleCategory === "scooter"
+                  ? "from-cyan-500 via-sky-500 to-blue-500"
+                  : "from-emerald-500 via-teal-500 to-cyan-500"
+              }`}
+            >
               <div>
                 <span className="font-black text-xs uppercase tracking-widest opacity-90">
-                  {selectedBicycle.vehicleCategory === "threewheeler" ? "🛺 Reserve Three-Wheeler" : selectedBicycle.vehicleCategory === "scooter" ? "🛵 Reserve Scooter" : "🚲 Reserve Bicycle"} #{selectedBicycle.bicyclenumber}
+                  {selectedBicycle.vehicleCategory === "threewheeler"
+                    ? "🛺 Reserve Three-Wheeler"
+                    : selectedBicycle.vehicleCategory === "scooter"
+                    ? "🛵 Reserve Scooter"
+                    : "🚲 Reserve Bicycle"}{" "}
+                  #{selectedBicycle.bicyclenumber}
                 </span>
-                <h3 className="text-2xl font-black">
-                  {selectedBicycle.name}
-                </h3>
+                <h3 className="text-2xl font-black">{selectedBicycle.name}</h3>
               </div>
               <button
                 onClick={() => setShowBooking(false)}
@@ -913,9 +1461,7 @@ export default function HomePage() {
               </button>
             </div>
 
-            {/* Modal Form */}
             <form onSubmit={handleBookingSubmit} className="p-8 space-y-6">
-              {/* User Info */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-1.5 text-left">
                   <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
@@ -954,7 +1500,6 @@ export default function HomePage() {
                 </div>
               </div>
 
-              {/* Rental Duration Tier */}
               <div className="space-y-1.5 text-left">
                 <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                   Select Rental Tier
@@ -982,11 +1527,10 @@ export default function HomePage() {
                 </div>
               </div>
 
-              {/* Start & End Date Pickers */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5 text-left">
                   <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                    <Calendar size={14} className="text-emerald-500" /> Start Date & Time
+                    <Calendar size={14} className="text-emerald-500" /> Start Date &amp; Time
                   </label>
                   <input
                     type="datetime-local"
@@ -1000,7 +1544,7 @@ export default function HomePage() {
 
                 <div className="space-y-1.5 text-left">
                   <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                    <Clock size={14} className="text-emerald-500" /> Return Date & Time
+                    <Clock size={14} className="text-emerald-500" /> Return Date &amp; Time
                   </label>
                   <input
                     type="datetime-local"
@@ -1013,7 +1557,6 @@ export default function HomePage() {
                 </div>
               </div>
 
-              {/* Upcoming availability */}
               <div className="space-y-2 text-left">
                 <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                   Available rental days
@@ -1044,11 +1587,10 @@ export default function HomePage() {
                   ))}
                 </div>
                 <p className="text-[10px] text-slate-400">
-                  Select an available day to prefill 9:00 AM–5:00 PM. You can adjust the times below.
+                  Select an available day to prefill 9:00 AM–5:00 PM. You can adjust the times above.
                 </p>
               </div>
 
-              {/* Overlap Error Warning */}
               {availabilityError && (
                 <div className="p-4 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 rounded-2xl flex items-center gap-3 text-red-600 dark:text-red-400 text-xs font-bold">
                   <AlertCircle size={20} className="shrink-0" />
@@ -1056,7 +1598,6 @@ export default function HomePage() {
                 </div>
               )}
 
-              {/* Total Calculation Display */}
               {calculateTotalCost() !== null && !availabilityError && (
                 <div className="p-5 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-2xl flex justify-between items-center">
                   <div>
@@ -1088,8 +1629,8 @@ export default function HomePage() {
       {/* ==================== SUCCESS CARD MODAL ==================== */}
       {bookingSuccessData && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[9999] flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full border border-emerald-500/40 shadow-2xl p-8 text-center animate-in zoom-in duration-300">
-            <div className="w-16 h-16 bg-emerald-500/20 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-500/40">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full border border-emerald-500/40 shadow-2xl p-8 text-center animate-scale-in">
+            <div className="w-16 h-16 bg-emerald-500/20 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-500/40 animate-pulse-glow">
               <CheckCircle2 size={36} />
             </div>
 
@@ -1097,7 +1638,7 @@ export default function HomePage() {
               Booking Confirmed!
             </h3>
             <p className="text-slate-500 dark:text-slate-400 text-sm mt-1 mb-6">
-              Your rental reservation details are listed below:
+              Your DAM TOURS reservation details are listed below:
             </p>
 
             <div className="bg-slate-50 dark:bg-slate-800/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 text-left space-y-3 mb-6">
@@ -1107,19 +1648,27 @@ export default function HomePage() {
               </div>
               <div className="flex justify-between text-xs">
                 <span className="text-slate-500 dark:text-slate-400 font-bold uppercase">Vehicle Name:</span>
-                <span className="font-bold text-slate-900 dark:text-white">{bookingSuccessData.bikeName} (#{bookingSuccessData.bicyclenumber})</span>
+                <span className="font-bold text-slate-900 dark:text-white">
+                  {bookingSuccessData.bikeName} (#{bookingSuccessData.bicyclenumber})
+                </span>
               </div>
               <div className="flex justify-between text-xs">
                 <span className="text-slate-500 dark:text-slate-400 font-bold uppercase">Start Time:</span>
-                <span className="font-semibold text-slate-900 dark:text-white">{new Date(bookingSuccessData.startTime).toLocaleString()}</span>
+                <span className="font-semibold text-slate-900 dark:text-white">
+                  {new Date(bookingSuccessData.startTime).toLocaleString()}
+                </span>
               </div>
               <div className="flex justify-between text-xs">
                 <span className="text-slate-500 dark:text-slate-400 font-bold uppercase">End Time:</span>
-                <span className="font-semibold text-slate-900 dark:text-white">{new Date(bookingSuccessData.endTime).toLocaleString()}</span>
+                <span className="font-semibold text-slate-900 dark:text-white">
+                  {new Date(bookingSuccessData.endTime).toLocaleString()}
+                </span>
               </div>
               <div className="flex justify-between text-sm pt-2 border-t border-slate-200 dark:border-slate-700">
                 <span className="text-emerald-600 dark:text-emerald-400 font-black uppercase">Total Cost:</span>
-                <span className="font-black text-emerald-600 dark:text-emerald-400 text-lg">LKR {bookingSuccessData.totalCost}</span>
+                <span className="font-black text-emerald-600 dark:text-emerald-400 text-lg">
+                  LKR {bookingSuccessData.totalCost}
+                </span>
               </div>
             </div>
 
@@ -1127,7 +1676,7 @@ export default function HomePage() {
               onClick={() => setBookingSuccessData(null)}
               className="w-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 py-3.5 rounded-2xl font-black text-sm transition-all hover:opacity-90"
             >
-              Done & Return to Homepage
+              Done &amp; Return to Homepage
             </button>
           </div>
         </div>
@@ -1136,26 +1685,37 @@ export default function HomePage() {
       {/* ==================== PRIVACY MODAL ==================== */}
       {showPrivacyModal && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[9999] flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-8 text-left max-h-[80vh] overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-8 text-left max-h-[80vh] overflow-y-auto animate-scale-in">
             <div className="flex justify-between items-center mb-4 border-b border-slate-100 dark:border-slate-800 pb-4">
               <h3 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
                 <ShieldCheck className="text-emerald-500" /> Privacy Policy
               </h3>
-              <button onClick={() => setShowPrivacyModal(false)} className="p-1 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-white">
+              <button
+                onClick={() => setShowPrivacyModal(false)}
+                className="p-1 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-white"
+              >
                 <X size={20} />
               </button>
             </div>
             <div className="space-y-3 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              <p>At <strong>Udawalawe Bicycle & Three-Wheeler Rentals</strong>, we respect your personal privacy. Data collected (Name, Email, Phone, Booking Times) is strictly used for managing your rental reservation and emergency contact.</p>
-              <p><strong>1. Data Protection:</strong> We do not share or sell customer data to third-party advertisers.</p>
-              <p><strong>2. Security:</strong> Encrypted tokens and secure database protocols protect user credentials.</p>
-              <p><strong>3. Contact:</strong> For data removal requests, email support@rentserviceudawalawa.lk or call +94 76 913 1967.</p>
+              <p>
+                At <strong>DAM TOURS — Bicycle &amp; Vehicle Rentals</strong>, we respect your personal privacy. Data collected (Name, Email, Phone, Booking Times) is strictly used for managing your rental or tour reservation and emergency support.
+              </p>
+              <p>
+                <strong>1. Data Protection:</strong> We do not share or sell customer data to third-party advertisers.
+              </p>
+              <p>
+                <strong>2. Security:</strong> Encrypted tokens and secure database protocols protect user credentials.
+              </p>
+              <p>
+                <strong>3. Contact:</strong> For data removal requests, email damtours100@gmail.com or call +94 76 913 1967.
+              </p>
             </div>
             <button
               onClick={() => setShowPrivacyModal(false)}
               className="w-full mt-6 bg-emerald-500 hover:bg-emerald-400 text-white py-3 rounded-2xl font-black text-xs uppercase tracking-wider"
             >
-              Understand & Close
+              Understand &amp; Close
             </button>
           </div>
         </div>
@@ -1164,26 +1724,37 @@ export default function HomePage() {
       {/* ==================== TERMS MODAL ==================== */}
       {showTermsModal && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[9999] flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-8 text-left max-h-[80vh] overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-8 text-left max-h-[80vh] overflow-y-auto animate-scale-in">
             <div className="flex justify-between items-center mb-4 border-b border-slate-100 dark:border-slate-800 pb-4">
               <h3 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <FileText className="text-emerald-500" /> Rental Terms & Rules
+                <FileText className="text-emerald-500" /> Rental Terms &amp; Rules
               </h3>
-              <button onClick={() => setShowTermsModal(false)} className="p-1 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-white">
+              <button
+                onClick={() => setShowTermsModal(false)}
+                className="p-1 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-white"
+              >
                 <X size={20} />
               </button>
             </div>
             <div className="space-y-3 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              <p><strong>1. Identification Required:</strong> A valid Passport or National Identity Card (NIC) must be presented upon vehicle pickup at Udawalawe Main Hub.</p>
-              <p><strong>2. Safety Gear:</strong> Helmets provided must be worn during bicycle rides along main roads.</p>
-              <p><strong>3. Damage Policy:</strong> Riders are responsible for physical damage caused by reckless off-trail riding.</p>
-              <p><strong>4. Return Time:</strong> Vehicles returned late without prior notice will incur standard hourly extension charges.</p>
+              <p>
+                <strong>1. Identification Required:</strong> A valid Passport or National Identity Card (NIC) must be presented upon vehicle pickup at DAM TOURS, Near Luxury Cafe Restaurant, Udawalawe.
+              </p>
+              <p>
+                <strong>2. Safety Gear:</strong> Helmets provided must be worn during bicycle and scooter rides.
+              </p>
+              <p>
+                <strong>3. Damage Policy:</strong> Riders are responsible for physical damage caused by reckless riding.
+              </p>
+              <p>
+                <strong>4. Payments:</strong> Cash and Card Payments (VISA / Mastercard) are accepted.
+              </p>
             </div>
             <button
               onClick={() => setShowTermsModal(false)}
               className="w-full mt-6 bg-emerald-500 hover:bg-emerald-400 text-white py-3 rounded-2xl font-black text-xs uppercase tracking-wider"
             >
-              Agree & Close
+              Agree &amp; Close
             </button>
           </div>
         </div>
@@ -1194,56 +1765,96 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
           <div className="space-y-4">
             <div className="flex items-center space-x-3">
-              <div className="bg-emerald-500 p-2 rounded-2xl">
-                <Bike className="text-white" size={24} />
+              <div className="bg-gradient-to-br from-emerald-500 to-teal-600 p-2.5 rounded-2xl">
+                <Bike className="text-white" size={22} />
               </div>
-              <h4 className="text-xl font-black text-slate-900 dark:text-white italic uppercase tracking-tighter">
-                Rent <span className="text-emerald-500">Bicycle</span>
-              </h4>
+              <div>
+                <h4 className="text-xl font-black text-slate-900 dark:text-white uppercase tracking-tight leading-none">
+                  DAM <span className="text-emerald-500">TOURS</span>
+                </h4>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mt-0.5">
+                  Bicycle &amp; Vehicle Rentals
+                </p>
+              </div>
             </div>
             <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-              Sri Lanka's leading eco-friendly rental provider in Udawalawe. Discover lakes, national park borders, and local wildlife.
+              Discover the Beauty of Udawalawe on Two Wheels. Travel More... Live More...
             </p>
+            <div className="flex items-center gap-2 pt-1">
+              <span className="px-2 py-0.5 rounded bg-blue-600 text-white text-[10px] font-black">
+                VISA
+              </span>
+              <span className="px-2 py-0.5 rounded bg-gradient-to-r from-red-500 to-amber-500 text-white text-[10px] font-black">
+                Mastercard
+              </span>
+              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                Card Payment Available
+              </span>
+            </div>
           </div>
 
           <div>
-            <h5 className="text-slate-900 dark:text-white font-bold text-xs uppercase tracking-widest mb-4">Quick Links</h5>
+            <h5 className="text-slate-900 dark:text-white font-bold text-xs uppercase tracking-widest mb-4">
+              Quick Links
+            </h5>
             <ul className="space-y-2 text-xs">
+              <li><a href="#packages" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">Tour Packages</a></li>
               <li><a href="#fleet" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">Vehicle Fleet</a></li>
-              <li><a href="#experience" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">Trail Experience</a></li>
+              <li><a href="#experience" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">Why DAM TOURS</a></li>
               <li><a href="#reviews" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">Guest Reviews</a></li>
-              <li><a href="#contact" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">Location & Map</a></li>
+              <li><a href="#contact" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">Location &amp; Map</a></li>
             </ul>
           </div>
 
           <div>
-            <h5 className="text-slate-900 dark:text-white font-bold text-xs uppercase tracking-widest mb-4">Legal & Trust</h5>
+            <h5 className="text-slate-900 dark:text-white font-bold text-xs uppercase tracking-widest mb-4">
+              Legal &amp; Trust
+            </h5>
             <ul className="space-y-2 text-xs">
               <li>
-                <button onClick={() => setShowPrivacyModal(true)} className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors text-left">
+                <button
+                  onClick={() => setShowPrivacyModal(true)}
+                  className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors text-left"
+                >
                   Privacy Policy
                 </button>
               </li>
               <li>
-                <button onClick={() => setShowTermsModal(true)} className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors text-left">
-                  Rental Terms & Conditions
+                <button
+                  onClick={() => setShowTermsModal(true)}
+                  className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors text-left"
+                >
+                  Rental Terms &amp; Conditions
                 </button>
+              </li>
+              <li>
+                <a
+                  href="https://www.instagram.com/damtour_s"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-pink-500 transition-colors inline-flex items-center gap-1.5"
+                >
+                  <Instagram size={13} /> @damtour_s
+                </a>
               </li>
             </ul>
           </div>
 
           <div>
-            <h5 className="text-slate-900 dark:text-white font-bold text-xs uppercase tracking-widest mb-4">Udawalawe Office</h5>
+            <h5 className="text-slate-900 dark:text-white font-bold text-xs uppercase tracking-widest mb-4">
+              DAM TOURS Office
+            </h5>
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mb-3">
-              Main Junction, Udawalawe, Sri Lanka.<br />
-              Hotline: +94 76 913 1967
+              Near Luxury Cafe Restaurant, Udawalawe, Sri Lanka.<br />
+              Phone: +94 76 913 1967<br />
+              Email: damtours100@gmail.com
             </p>
           </div>
         </div>
 
         <div className="max-w-7xl mx-auto border-t border-slate-200 dark:border-slate-800 pt-6 text-center text-xs text-slate-400 dark:text-slate-500 flex flex-col sm:flex-row justify-between items-center gap-4">
-          <p>© {new Date().getFullYear()} Udawalawe Bicycle Rentals. All rights reserved.</p>
-          <p>Designed for Udawalawe Eco-Tourism</p>
+          <p>© {new Date().getFullYear()} DAM TOURS — Bicycle &amp; Vehicle Rentals. All rights reserved.</p>
+          <p className="italic font-semibold text-emerald-500">Travel More... Live More...</p>
         </div>
       </footer>
     </div>

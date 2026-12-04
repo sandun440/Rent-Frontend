@@ -34,10 +34,10 @@ const Register = () => {
             <Bike className="text-white w-8 h-8" />
           </div>
           <h1 className="text-3xl font-black text-slate-900 dark:text-white mb-1 tracking-tight">
-            Create Account
+            Join <span className="text-emerald-500">DAM TOURS</span>
           </h1>
           <p className="text-slate-500 dark:text-slate-400 text-sm">
-            Join the Udawalawe safari community
+            Discover the Beauty of Udawalawe on Two Wheels
           </p>
         </div>
 

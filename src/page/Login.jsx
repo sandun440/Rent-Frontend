@@ -43,10 +43,10 @@ const Login = () => {
             <Bike className="text-white w-8 h-8" />
           </div>
           <h1 className="text-3xl font-black text-slate-900 dark:text-white mb-1 tracking-tight">
-            Welcome Back
+            DAM <span className="text-emerald-500">TOURS</span>
           </h1>
           <p className="text-slate-500 dark:text-slate-400 text-sm">
-            Log in to your Udawalawe account
+            Sign in to manage your Udawalawe bookings
           </p>
         </div>
 
