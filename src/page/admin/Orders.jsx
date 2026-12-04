@@ -72,7 +72,7 @@ export default function Orders() {
 
   const visibleOrders = orders.filter((order) => {
     const query = search.trim().toLowerCase();
-    const matchesSearch = !query || [order.name, order.userEmail, order.phone, order.bicyclenumber].some((value) => value?.toLowerCase().includes(query));
+    const matchesSearch = !query || [order.name, order.userEmail, order.phone, order.bicyclenumber, order.packageName].some((value) => value?.toLowerCase().includes(query));
     return matchesSearch && (statusFilter === "all" || order.status === statusFilter);
   });
 

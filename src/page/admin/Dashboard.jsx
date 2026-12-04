@@ -223,16 +223,16 @@ export default function Dashboard() {
                       )}
                     </td>
                     <td className="py-3.5 font-mono text-xs text-slate-600 dark:text-slate-300">
-                      #{ord.bicyclenumber}
+                      {ord.bookingKind === "package" && ord.packageName ? ord.packageName : `#${ord.bicyclenumber}`}
                     </td>
                     <td className="py-3.5 uppercase text-xs font-bold text-slate-500 dark:text-slate-400">
-                      {ord.rentalType}
+                      {ord.rentalType?.replace("_", " ")}
                     </td>
                     <td className="py-3.5 text-xs text-slate-500 dark:text-slate-400">
                       {new Date(ord.startTime).toLocaleDateString()}
                     </td>
                     <td className="py-3.5 font-black text-slate-900 dark:text-white">
-                      LKR {ord.totalCost}
+                      LKR {Number(ord.totalCost || 0).toLocaleString()}
                     </td>
                     <td className="py-3.5 text-right">
                       <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase border ${

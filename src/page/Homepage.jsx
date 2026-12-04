@@ -156,11 +156,14 @@ export default function HomePage() {
   const [packageModal, setPackageModal] = useState(null);
   const [pkgBookingForm, setPkgBookingForm] = useState({
     guestName: "",
+    phone: "",
     date: "",
     timeSlot: "",
     tierIndex: 0,
+    paymentMethod: "cash",
     notes: "",
   });
+  const [submittingBooking, setSubmittingBooking] = useState(false);
 
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
@@ -172,6 +175,9 @@ export default function HomePage() {
     startTime: "",
     endTime: "",
     rentalType: "hourly",
+    paymentMethod: "cash",
+    timeSlot: "",
+    notes: "",
   });
 
   useEffect(() => {
@@ -293,6 +299,10 @@ export default function HomePage() {
     const durationWeeks = (end - start) / (1000 * 60 * 60 * 24 * 7);
 
     switch (bookingForm.rentalType) {
+      case "dam_ride": {
+        const blocks = Math.max(1, Math.ceil(durationHours / 4));
+        return blocks * 600;
+      }
       case "hourly": {
         const rawHourly = Math.max(1, Math.ceil(durationHours)) * selectedBicycle.pricePerHour;
         const maxDailyCap = Math.max(1, Math.ceil(durationDays)) * selectedBicycle.pricePerDay;
@@ -327,7 +337,10 @@ export default function HomePage() {
       phone: user.phone || "",
       startTime: "",
       endTime: "",
-      rentalType: "hourly",
+      rentalType: (bike.vehicleCategory || "bicycle") === "bicycle" ? "dam_ride" : "hourly",
+      paymentMethod: "cash",
+      timeSlot: "",
+      notes: "",
     });
     setAvailabilityError("");
     fetchAvailability(bike.bicyclenumber);
@@ -351,6 +364,7 @@ export default function HomePage() {
       return;
     }
 
+    setSubmittingBooking(true);
     try {
       const token = localStorage.getItem("token");
       const res = await fetch(`${API_BASE}/orders`, {
@@ -360,6 +374,7 @@ export default function HomePage() {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
+          bookingKind: "vehicle",
           userEmail: bookingForm.email,
           name: bookingForm.name,
           phone: bookingForm.phone,
@@ -367,12 +382,15 @@ export default function HomePage() {
           startTime: bookingForm.startTime,
           endTime: bookingForm.endTime,
           rentalType: bookingForm.rentalType,
+          paymentMethod: bookingForm.paymentMethod,
+          timeSlot: bookingForm.timeSlot,
+          notes: bookingForm.notes,
         }),
       });
 
       const result = await res.json();
       if (res.ok) {
-        toast.success("🎉 Booking Confirmed! See summary details.");
+        toast.success("🎉 Booking Confirmed! Saved to your DAM TOURS account.");
         setBookingSuccessData({
           orderId: result._id || `DAM-${Math.floor(100000 + Math.random() * 900000)}`,
           bikeName: selectedBicycle.name,
@@ -380,7 +398,8 @@ export default function HomePage() {
           startTime: bookingForm.startTime,
           endTime: bookingForm.endTime,
           rentalType: bookingForm.rentalType,
-          totalCost: calculateTotalCost(),
+          paymentMethod: bookingForm.paymentMethod,
+          totalCost: result.totalCost ?? calculateTotalCost(),
           userName: bookingForm.name,
           phone: bookingForm.phone,
         });
@@ -396,6 +415,8 @@ export default function HomePage() {
       }
     } catch {
       toast.error("Network connection error. Please try again.");
+    } finally {
+      setSubmittingBooking(false);
     }
   };
 
@@ -407,27 +428,123 @@ export default function HomePage() {
     setPackageModal(pkg);
     setPkgBookingForm({
       guestName: user?.name || "",
+      phone: user?.phone || "",
       date: today,
       timeSlot: pkg.timeSlots[0],
       tierIndex: selectedTierByPkg[pkg.id] || 0,
+      paymentMethod: "cash",
       notes: "",
     });
   };
 
-  const handlePackageWhatsAppSubmit = (e) => {
+  const buildPackageTimes = (pkg, dateStr, timeSlot) => {
+    const baseDate = dateStr || new Date().toISOString().slice(0, 10);
+    if (pkg.id === "dam-ride") {
+      const isMorning = timeSlot.startsWith("5:00 AM");
+      return {
+        startTime: new Date(`${baseDate}T${isMorning ? "05:00" : "15:00"}:00`).toISOString(),
+        endTime: new Date(`${baseDate}T${isMorning ? "09:00" : "19:00"}:00`).toISOString(),
+      };
+    }
+    if (pkg.id === "half-day") {
+      return {
+        startTime: new Date(`${baseDate}T14:30:00`).toISOString(),
+        endTime: new Date(`${baseDate}T20:30:00`).toISOString(),
+      };
+    }
+    return {
+      startTime: new Date(`${baseDate}T10:00:00`).toISOString(),
+      endTime: new Date(`${baseDate}T21:00:00`).toISOString(),
+    };
+  };
+
+  const handlePackageOnlineSubmit = async (e) => {
     e.preventDefault();
     if (!packageModal) return;
 
+    const token = localStorage.getItem("token");
+    const userStored = localStorage.getItem("user");
+    if (!token || !userStored) {
+      toast.info("Please login to save your booking online, or click Book via WhatsApp below.");
+      navigate("/login");
+      return;
+    }
+
+    if (!pkgBookingForm.phone.trim()) {
+      toast.error("Please enter your phone / WhatsApp number.");
+      return;
+    }
+
+    const chosenTier =
+      packageModal.pricingOptions[pkgBookingForm.tierIndex] || packageModal.pricingOptions[0];
+    const { startTime, endTime } = buildPackageTimes(
+      packageModal,
+      pkgBookingForm.date,
+      pkgBookingForm.timeSlot
+    );
+
+    setSubmittingBooking(true);
+    try {
+      const res = await fetch(`${API_BASE}/orders`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          bookingKind: "package",
+          packageId: packageModal.id,
+          peopleCount: chosenTier.people,
+          timeSlot: pkgBookingForm.timeSlot,
+          notes: pkgBookingForm.notes,
+          phone: pkgBookingForm.phone,
+          paymentMethod: pkgBookingForm.paymentMethod,
+          startTime,
+          endTime,
+        }),
+      });
+
+      const result = await res.json();
+      if (res.ok) {
+        toast.success("🎉 Tour Package Confirmed & Saved!");
+        setBookingSuccessData({
+          orderId: result._id || `DAM-${Math.floor(100000 + Math.random() * 900000)}`,
+          bikeName: `${packageModal.badge} — ${packageModal.title} (${chosenTier.label})`,
+          bicyclenumber: result.bicyclenumber || packageModal.id.toUpperCase(),
+          startTime,
+          endTime,
+          rentalType: packageModal.id,
+          paymentMethod: pkgBookingForm.paymentMethod,
+          timeSlot: pkgBookingForm.timeSlot,
+          totalCost: result.totalCost ?? chosenTier.price,
+          userName: pkgBookingForm.guestName,
+          phone: pkgBookingForm.phone,
+        });
+        setPackageModal(null);
+      } else {
+        toast.error(result.error || "Package booking failed.");
+      }
+    } catch {
+      toast.error("Network connection error. Please try again.");
+    } finally {
+      setSubmittingBooking(false);
+    }
+  };
+
+  const handlePackageWhatsAppOnly = () => {
+    if (!packageModal) return;
     const chosenTier =
       packageModal.pricingOptions[pkgBookingForm.tierIndex] || packageModal.pricingOptions[0];
     const message = [
       `Hello DAM TOURS! 🚲`,
-      `I would like to book the following package:`,
+      `I would like to book this package:`,
       `• Package: ${packageModal.badge} - ${packageModal.title}`,
       `• Option: ${chosenTier.label} (LKR ${chosenTier.price.toLocaleString()})`,
       `• Date: ${pkgBookingForm.date || "Flexible"}`,
       `• Time: ${pkgBookingForm.timeSlot}`,
+      `• Payment: ${pkgBookingForm.paymentMethod === "card" ? "Card (VISA/Mastercard)" : "Cash"}`,
       pkgBookingForm.guestName ? `• Name: ${pkgBookingForm.guestName}` : null,
+      pkgBookingForm.phone ? `• Phone: ${pkgBookingForm.phone}` : null,
       pkgBookingForm.notes ? `• Notes: ${pkgBookingForm.notes}` : null,
     ]
       .filter(Boolean)
@@ -464,7 +581,36 @@ export default function HomePage() {
     });
   };
 
+  const applyDamRidePreset = (slotType, dateInput = null) => {
+    const baseDate = dateInput
+      ? new Date(dateInput)
+      : bookingForm.startTime
+      ? new Date(bookingForm.startTime)
+      : new Date();
+    const yyyyMmDd = `${baseDate.getFullYear()}-${String(baseDate.getMonth() + 1).padStart(
+      2,
+      "0"
+    )}-${String(baseDate.getDate()).padStart(2, "0")}`;
+
+    const isMorning = slotType === "morning";
+    const startTime = `${yyyyMmDd}T${isMorning ? "05:00" : "15:00"}`;
+    const endTime = `${yyyyMmDd}T${isMorning ? "09:00" : "19:00"}`;
+
+    setBookingForm((prev) => ({
+      ...prev,
+      rentalType: "dam_ride",
+      timeSlot: isMorning ? "5:00 AM – 9:00 AM" : "3:00 PM – 7:00 PM",
+      startTime,
+      endTime,
+    }));
+  };
+
   const selectAvailabilityDay = (date) => {
+    if (bookingForm.rentalType === "dam_ride") {
+      applyDamRidePreset("afternoon", date);
+      return;
+    }
+
     const toLocalInput = (value) => {
       const offset = value.getTimezoneOffset() * 60000;
       return new Date(value.getTime() - offset).toISOString().slice(0, 16);
@@ -1329,7 +1475,7 @@ export default function HomePage() {
               </button>
             </div>
 
-            <form onSubmit={handlePackageWhatsAppSubmit} className="p-7 space-y-5">
+            <form onSubmit={handlePackageOnlineSubmit} className="p-6 sm:p-7 space-y-5 max-h-[80vh] overflow-y-auto">
               <div>
                 <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-2">
                   Select Option / Group Size
@@ -1366,7 +1512,7 @@ export default function HomePage() {
                     min={new Date().toISOString().slice(0, 10)}
                     value={pkgBookingForm.date}
                     onChange={(e) => setPkgBookingForm({ ...pkgBookingForm, date: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl py-3 px-4 text-sm font-semibold"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-2xl py-3 px-4 text-sm font-semibold"
                   />
                 </div>
                 <div>
@@ -1378,7 +1524,7 @@ export default function HomePage() {
                     onChange={(e) =>
                       setPkgBookingForm({ ...pkgBookingForm, timeSlot: e.target.value })
                     }
-                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl py-3 px-4 text-sm font-semibold"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-2xl py-3 px-4 text-sm font-semibold"
                   >
                     {packageModal.timeSlots.map((slot) => (
                       <option key={slot} value={slot}>
@@ -1389,20 +1535,63 @@ export default function HomePage() {
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1.5">
+                    Your Name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Enter your name"
+                    value={pkgBookingForm.guestName}
+                    onChange={(e) =>
+                      setPkgBookingForm({ ...pkgBookingForm, guestName: e.target.value })
+                    }
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-2xl py-3 px-4 text-sm font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1.5">
+                    Phone / WhatsApp
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="+94 76 913 1967"
+                    value={pkgBookingForm.phone}
+                    onChange={(e) =>
+                      setPkgBookingForm({ ...pkgBookingForm, phone: e.target.value })
+                    }
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-2xl py-3 px-4 text-sm font-semibold"
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1.5">
-                  Your Name
+                <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-2">
+                  Payment Method
                 </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Enter your name"
-                  value={pkgBookingForm.guestName}
-                  onChange={(e) =>
-                    setPkgBookingForm({ ...pkgBookingForm, guestName: e.target.value })
-                  }
-                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl py-3 px-4 text-sm font-semibold"
-                />
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    { id: "cash", label: "Cash on Arrival", sub: "Pay at DAM TOURS" },
+                    { id: "card", label: "Card Payment", sub: "VISA / Mastercard" },
+                  ].map((pm) => (
+                    <button
+                      key={pm.id}
+                      type="button"
+                      onClick={() => setPkgBookingForm({ ...pkgBookingForm, paymentMethod: pm.id })}
+                      className={`p-3 rounded-2xl border text-left transition-all ${
+                        pkgBookingForm.paymentMethod === pm.id
+                          ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 shadow-sm"
+                          : "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300"
+                      }`}
+                    >
+                      <span className="block text-xs font-black">{pm.label}</span>
+                      <span className="block text-[10px] opacity-75">{pm.sub}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div>
@@ -1414,16 +1603,27 @@ export default function HomePage() {
                   placeholder="Hotel name or pickup details"
                   value={pkgBookingForm.notes}
                   onChange={(e) => setPkgBookingForm({ ...pkgBookingForm, notes: e.target.value })}
-                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl py-3 px-4 text-sm font-semibold"
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-2xl py-3 px-4 text-sm font-semibold"
                 />
               </div>
 
-              <button
-                type="submit"
-                className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-black py-4 rounded-2xl shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 text-sm active:scale-95 transition-all"
-              >
-                <MessageSquare size={18} /> Reserve Package via WhatsApp
-              </button>
+              <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                <button
+                  type="submit"
+                  disabled={submittingBooking}
+                  className="flex-1 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-black py-4 rounded-2xl shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 text-sm active:scale-95 transition-all disabled:opacity-50"
+                >
+                  <CheckCircle2 size={18} />
+                  {submittingBooking ? "Saving..." : "Confirm Online Booking"}
+                </button>
+                <button
+                  type="button"
+                  onClick={handlePackageWhatsAppOnly}
+                  className="sm:w-auto px-5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-white border border-slate-200 dark:border-slate-700 font-bold py-4 rounded-2xl flex items-center justify-center gap-2 text-xs uppercase tracking-wider transition-all"
+                >
+                  <MessageSquare size={16} className="text-emerald-500" /> WhatsApp Quick Book
+                </button>
+              </div>
             </form>
           </div>
         </div>
@@ -1431,10 +1631,10 @@ export default function HomePage() {
 
       {/* ==================== VEHICLE BOOKING MODAL ==================== */}
       {showBooking && selectedBicycle && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[9999] flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-8 animate-scale-in">
+        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[9999] flex items-start sm:items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-6 animate-scale-in">
             <div
-              className={`px-8 py-6 flex justify-between items-center text-white bg-gradient-to-r ${
+              className={`px-6 sm:px-8 py-5 flex justify-between items-center text-white bg-gradient-to-r ${
                 selectedBicycle.vehicleCategory === "threewheeler"
                   ? "from-amber-500 via-orange-500 to-yellow-500"
                   : selectedBicycle.vehicleCategory === "scooter"
@@ -1461,8 +1661,8 @@ export default function HomePage() {
               </button>
             </div>
 
-            <form onSubmit={handleBookingSubmit} className="p-8 space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <form onSubmit={handleBookingSubmit} className="p-6 sm:p-8 space-y-5 max-h-[82vh] overflow-y-auto">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5 text-left">
                   <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                     <User size={14} className="text-emerald-500" /> Full Name
@@ -1476,18 +1676,7 @@ export default function HomePage() {
                 </div>
                 <div className="space-y-1.5 text-left">
                   <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                    <Mail size={14} className="text-emerald-500" /> Email Address
-                  </label>
-                  <input
-                    readOnly
-                    type="email"
-                    className="w-full bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 rounded-2xl py-3 px-4 font-semibold text-sm cursor-not-allowed"
-                    value={bookingForm.email}
-                  />
-                </div>
-                <div className="space-y-1.5 text-left">
-                  <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                    <Phone size={14} className="text-emerald-500" /> Phone Number
+                    <Phone size={14} className="text-emerald-500" /> Phone / WhatsApp
                   </label>
                   <input
                     type="tel"
@@ -1498,14 +1687,28 @@ export default function HomePage() {
                     onChange={(e) => setBookingForm({ ...bookingForm, phone: e.target.value })}
                   />
                 </div>
+                <div className="space-y-1.5 text-left sm:col-span-2">
+                  <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                    <Mail size={14} className="text-emerald-500" /> Email Address
+                  </label>
+                  <input
+                    readOnly
+                    type="email"
+                    className="w-full bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 rounded-2xl py-3 px-4 font-semibold text-sm cursor-not-allowed"
+                    value={bookingForm.email}
+                  />
+                </div>
               </div>
 
-              <div className="space-y-1.5 text-left">
+              <div className="space-y-2 text-left">
                 <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                   Select Rental Tier
                 </label>
-                <div className="grid grid-cols-3 gap-3">
+                <div className={`grid gap-3 ${(selectedBicycle.vehicleCategory || "bicycle") === "bicycle" ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"}`}>
                   {[
+                    ...((selectedBicycle.vehicleCategory || "bicycle") === "bicycle"
+                      ? [{ type: "dam_ride", label: "Dam Ride (4h)", rate: 600, badge: "Flyer Offer" }]
+                      : []),
                     { type: "hourly", label: "Hourly", rate: selectedBicycle.pricePerHour },
                     { type: "daily", label: "Daily", rate: selectedBicycle.pricePerDay },
                     { type: "weekly", label: "Weekly", rate: selectedBicycle.pricePerWeek },
@@ -1513,18 +1716,56 @@ export default function HomePage() {
                     <button
                       key={tier.type}
                       type="button"
-                      onClick={() => setBookingForm({ ...bookingForm, rentalType: tier.type })}
-                      className={`p-3 rounded-2xl border text-center transition-all ${
+                      onClick={() => {
+                        if (tier.type === "dam_ride") {
+                          applyDamRidePreset("afternoon");
+                        } else {
+                          setBookingForm({ ...bookingForm, rentalType: tier.type, timeSlot: "" });
+                        }
+                      }}
+                      className={`p-3 rounded-2xl border text-center transition-all relative ${
                         bookingForm.rentalType === tier.type
                           ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-black shadow-md"
                           : "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 hover:border-slate-300"
                       }`}
                     >
+                      {tier.badge && (
+                        <span className="block text-[9px] font-black uppercase text-amber-500 mb-0.5">
+                          ★ {tier.badge}
+                        </span>
+                      )}
                       <p className="text-xs uppercase font-bold">{tier.label}</p>
                       <p className="text-sm font-black mt-0.5">Rs.{tier.rate}</p>
                     </button>
                   ))}
                 </div>
+
+                {bookingForm.rentalType === "dam_ride" && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => applyDamRidePreset("morning")}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
+                        bookingForm.timeSlot === "5:00 AM – 9:00 AM"
+                          ? "bg-amber-400 text-slate-950 border-amber-500"
+                          : "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                      }`}
+                    >
+                      🌅 Morning: 5:00 AM – 9:00 AM
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => applyDamRidePreset("afternoon")}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
+                        bookingForm.timeSlot === "3:00 PM – 7:00 PM"
+                          ? "bg-amber-400 text-slate-950 border-amber-500"
+                          : "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                      }`}
+                    >
+                      🌇 Sunset: 3:00 PM – 7:00 PM
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1587,8 +1828,36 @@ export default function HomePage() {
                   ))}
                 </div>
                 <p className="text-[10px] text-slate-400">
-                  Select an available day to prefill 9:00 AM–5:00 PM. You can adjust the times above.
+                  {bookingForm.rentalType === "dam_ride"
+                    ? "Select an available day to set Dam Ride (4h). Use the Morning or Sunset preset above."
+                    : "Select an available day to prefill 9:00 AM–5:00 PM. You can adjust the times above."}
                 </p>
+              </div>
+
+              <div className="space-y-2 text-left">
+                <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                  <CreditCard size={14} className="text-emerald-500" /> Payment Method
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    { id: "cash", label: "Cash on Pickup", sub: "Pay at DAM TOURS Hub" },
+                    { id: "card", label: "Card Payment", sub: "VISA / Mastercard Accepted" },
+                  ].map((pm) => (
+                    <button
+                      key={pm.id}
+                      type="button"
+                      onClick={() => setBookingForm({ ...bookingForm, paymentMethod: pm.id })}
+                      className={`p-3 rounded-2xl border text-left transition-all ${
+                        bookingForm.paymentMethod === pm.id
+                          ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 shadow-sm"
+                          : "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300"
+                      }`}
+                    >
+                      <span className="block text-xs font-black">{pm.label}</span>
+                      <span className="block text-[10px] opacity-75">{pm.sub}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {availabilityError && (
@@ -1605,21 +1874,22 @@ export default function HomePage() {
                       Calculated Total
                     </p>
                     <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                      Rate tier: {bookingForm.rentalType.toUpperCase()}
+                      Tier: {bookingForm.rentalType.replace("_", " ").toUpperCase()} •{" "}
+                      {bookingForm.paymentMethod === "card" ? "Card (VISA/MC)" : "Cash"}
                     </p>
                   </div>
                   <p className="text-3xl font-black text-emerald-600 dark:text-emerald-400 italic">
-                    LKR {calculateTotalCost()}
+                    LKR {calculateTotalCost().toLocaleString()}
                   </p>
                 </div>
               )}
 
               <button
                 type="submit"
-                disabled={!!availabilityError || checkingAvailability}
-                className="w-full bg-emerald-500 hover:bg-emerald-400 text-white font-black py-4 rounded-2xl transition-all shadow-lg shadow-emerald-500/25 active:scale-95 disabled:opacity-50 disabled:scale-100 flex items-center justify-center gap-2 text-base"
+                disabled={!!availabilityError || checkingAvailability || submittingBooking}
+                className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-black py-4 rounded-2xl transition-all shadow-lg shadow-emerald-500/25 active:scale-95 disabled:opacity-50 disabled:scale-100 flex items-center justify-center gap-2 text-base"
               >
-                <CheckCircle2 size={20} /> Confirm Booking Now
+                <CheckCircle2 size={20} /> {submittingBooking ? "Confirming..." : "Confirm Booking Now"}
               </button>
             </form>
           </div>
@@ -1638,46 +1908,66 @@ export default function HomePage() {
               Booking Confirmed!
             </h3>
             <p className="text-slate-500 dark:text-slate-400 text-sm mt-1 mb-6">
-              Your DAM TOURS reservation details are listed below:
+              Your DAM TOURS reservation is saved in our system:
             </p>
 
             <div className="bg-slate-50 dark:bg-slate-800/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 text-left space-y-3 mb-6">
-              <div className="flex justify-between text-xs">
-                <span className="text-slate-500 dark:text-slate-400 font-bold uppercase">Order ID:</span>
-                <span className="font-mono font-bold text-slate-900 dark:text-white">{bookingSuccessData.orderId}</span>
+              <div className="flex justify-between gap-4 text-xs">
+                <span className="text-slate-500 dark:text-slate-400 font-bold uppercase shrink-0">Order ID:</span>
+                <span className="font-mono font-bold text-slate-900 dark:text-white truncate">{bookingSuccessData.orderId}</span>
               </div>
-              <div className="flex justify-between text-xs">
-                <span className="text-slate-500 dark:text-slate-400 font-bold uppercase">Vehicle Name:</span>
-                <span className="font-bold text-slate-900 dark:text-white">
+              <div className="flex justify-between gap-4 text-xs">
+                <span className="text-slate-500 dark:text-slate-400 font-bold uppercase shrink-0">Reservation:</span>
+                <span className="font-bold text-slate-900 dark:text-white text-right">
                   {bookingSuccessData.bikeName} (#{bookingSuccessData.bicyclenumber})
                 </span>
               </div>
-              <div className="flex justify-between text-xs">
-                <span className="text-slate-500 dark:text-slate-400 font-bold uppercase">Start Time:</span>
-                <span className="font-semibold text-slate-900 dark:text-white">
+              <div className="flex justify-between gap-4 text-xs">
+                <span className="text-slate-500 dark:text-slate-400 font-bold uppercase shrink-0">Start:</span>
+                <span className="font-semibold text-slate-900 dark:text-white text-right">
                   {new Date(bookingSuccessData.startTime).toLocaleString()}
                 </span>
               </div>
-              <div className="flex justify-between text-xs">
-                <span className="text-slate-500 dark:text-slate-400 font-bold uppercase">End Time:</span>
-                <span className="font-semibold text-slate-900 dark:text-white">
+              <div className="flex justify-between gap-4 text-xs">
+                <span className="text-slate-500 dark:text-slate-400 font-bold uppercase shrink-0">End:</span>
+                <span className="font-semibold text-slate-900 dark:text-white text-right">
                   {new Date(bookingSuccessData.endTime).toLocaleString()}
+                </span>
+              </div>
+              <div className="flex justify-between gap-4 text-xs">
+                <span className="text-slate-500 dark:text-slate-400 font-bold uppercase shrink-0">Payment:</span>
+                <span className="font-bold text-slate-900 dark:text-white uppercase">
+                  {bookingSuccessData.paymentMethod === "card" ? "Card (VISA / Mastercard)" : "Cash on Arrival"}
                 </span>
               </div>
               <div className="flex justify-between text-sm pt-2 border-t border-slate-200 dark:border-slate-700">
                 <span className="text-emerald-600 dark:text-emerald-400 font-black uppercase">Total Cost:</span>
                 <span className="font-black text-emerald-600 dark:text-emerald-400 text-lg">
-                  LKR {bookingSuccessData.totalCost}
+                  LKR {Number(bookingSuccessData.totalCost || 0).toLocaleString()}
                 </span>
               </div>
             </div>
 
-            <button
-              onClick={() => setBookingSuccessData(null)}
-              className="w-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 py-3.5 rounded-2xl font-black text-sm transition-all hover:opacity-90"
-            >
-              Done &amp; Return to Homepage
-            </button>
+            <div className="space-y-3">
+              <a
+                href={`https://wa.me/94769131967?text=${encodeURIComponent(
+                  `Hi DAM TOURS! My booking is confirmed:\nOrder ID: ${bookingSuccessData.orderId}\nItem: ${bookingSuccessData.bikeName} (#${bookingSuccessData.bicyclenumber})\nStart: ${new Date(
+                    bookingSuccessData.startTime
+                  ).toLocaleString()}\nTotal: LKR ${bookingSuccessData.totalCost}`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full bg-emerald-500 hover:bg-emerald-400 text-white py-3.5 rounded-2xl font-black text-sm transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20"
+              >
+                <MessageSquare size={17} /> Send Confirmation Copy via WhatsApp
+              </a>
+              <button
+                onClick={() => setBookingSuccessData(null)}
+                className="w-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 py-3.5 rounded-2xl font-black text-sm transition-all hover:opacity-90"
+              >
+                Done &amp; Return to Homepage
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -211,7 +211,9 @@ const Profile = () => {
                       <div>
                         <div className="flex items-center gap-3 mb-1 flex-wrap">
                           <h4 className="text-base font-black text-slate-900 dark:text-white uppercase italic">
-                            #{order.bicyclenumber}
+                            {order.bookingKind === "package" && order.packageName
+                              ? order.packageName
+                              : `#${order.bicyclenumber}`}
                           </h4>
                           <span className={`px-3 py-0.5 rounded-full text-[10px] font-black uppercase border ${
                             order.status === "active"
@@ -222,8 +224,13 @@ const Profile = () => {
                           }`}>
                             {order.status}
                           </span>
+                          {order.paymentMethod && (
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                              {order.paymentMethod === "card" ? "Card" : "Cash"}
+                            </span>
+                          )}
                         </div>
-                        <p className="text-slate-500 dark:text-slate-500 text-sm flex items-center gap-3">
+                        <p className="text-slate-500 dark:text-slate-500 text-sm flex flex-wrap items-center gap-3">
                           <span className="flex items-center gap-1">
                             <Calendar size={13} /> {new Date(order.startTime).toLocaleDateString()}
                           </span>
@@ -233,8 +240,13 @@ const Profile = () => {
                             </span>
                           )}
                           <span className="uppercase tracking-widest text-[10px] bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded text-slate-500 dark:text-slate-400">
-                            {order.rentalType}
+                            {order.rentalType?.replace("_", " ")}
                           </span>
+                          {order.timeSlot && (
+                            <span className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">
+                              {order.timeSlot}
+                            </span>
+                          )}
                         </p>
                       </div>
                     </div>
